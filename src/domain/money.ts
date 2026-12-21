@@ -43,3 +43,12 @@ export function splitCents(total: Cents, parts: number): Cents[] {
   const remainder = total - base * parts;
   return Array.from({ length: parts }, (_, i) => base + (i < remainder ? 1 : 0));
 }
+
+/** Valor para preencher campos de edição, sem símbolo: 123456 → "1.234,56". */
+export function formatAmountInput(cents: Cents): string {
+  assertCents(cents);
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.abs(cents) / 100);
+}

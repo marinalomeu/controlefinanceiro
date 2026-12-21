@@ -1,4 +1,4 @@
-import { formatBRL, parseBRL, splitCents } from './money';
+import { formatAmountInput, formatBRL, parseBRL, splitCents } from './money';
 
 describe('formatBRL', () => {
   it('formata centavos em reais', () => {
@@ -51,5 +51,13 @@ describe('splitCents', () => {
     expect(() => splitCents(0, 1)).toThrow();
     expect(() => splitCents(100, 0)).toThrow();
     expect(() => splitCents(2, 3)).toThrow();
+  });
+});
+
+describe('formatAmountInput', () => {
+  it('gera texto aceito por parseBRL (ida e volta)', () => {
+    for (const v of [1, 50, 123456, 750000, 99999999]) {
+      expect(parseBRL(formatAmountInput(v))).toBe(v);
+    }
   });
 });
