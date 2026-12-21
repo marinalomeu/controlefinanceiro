@@ -10,3 +10,6 @@
 - Consolidado somente leitura; ocultação de valores abrangente; mobile permite lançamento rápido; backup restaurável demonstrado antes de produção.
 
 - Compra de R$ 300 em dezembro parcelada em três faturas de janeiro a março: gasto categorizado integral em dezembro, compromissos de R$ 100 em cada mês futuro, caixa somente no pagamento. Limite fixo de R$ 500 com gasto de R$ 300 não vira R$ 700 no mês seguinte; percentual não disponível.
+
+## Projeção de caixa — definição aprovada
+Com caixa disponível de 5000, contas pendentes de 2300 e recebimentos previstos de 1000, exibir 5000, 2700 e 3700. Consultar projeção não modifica saldo nem status; confirmar pagamento atualiza caixa e retira compromisso da projeção sem dupla contagem.
