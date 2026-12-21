@@ -58,6 +58,12 @@ Depois, em Actions → **Migrations em produção** → *Run workflow*, digite `
 4. Tudo sai do mesmo Worker:
    - o app (pasta `dist/`, com os cabeçalhos de `public/_headers`: CSP, anti-iframe e noindex);
    - a API em `/api/*`.
+5. Publicação automática pelo Deploy Hook (o push no `main` não estava disparando o build):
+   - em Settings → Builds → **Deploy Hooks** → Add, nome `github`, branch `main`; copie a URL;
+   - no GitHub, crie o segredo de repositório `CLOUDFLARE_DEPLOY_HOOK` com essa URL (ela
+     publica o app: trate como senha);
+   - o workflow "Publicar no Cloudflare" chama o hook quando o CI passa no `main`, e também
+     pode ser rodado à mão em Actions.
 
 ## 4. Primeiro acesso
 

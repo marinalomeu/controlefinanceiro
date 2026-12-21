@@ -1,0 +1,33 @@
+name: Publicar no Cloudflare
+
+# Dispara o build do Worker pelo Deploy Hook do Cloudflare (Settings → Builds → Deploy Hooks).
+# O endereço do hook fica só no segredo CLOUDFLARE_DEPLOY_HOOK do repositório.
+# Roda sozinho quando o CI passa no main, ou à mão em Actions → "Publicar no Cloudflare".
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    env:
+      HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+    steps:
+      - name: Disparar build do main
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Segredo CLOUDFLARE_DEPLOY_HOOK não configurado (veja DEPLOY.md)."
+            exit 1
+          fi
+          curl -fsS -X POST "$HOOK" -o /dev/null
+          echo "Build solicitado ao Cloudflare. Acompanhe em Workers → controlefinanceiro → Deployments."
