@@ -15,3 +15,25 @@ Sistema pessoal privado de controle e planejamento financeiro PF/PJ.
 - [Decisões e pendências](DECISIONS.md)
 
 Status: especificação inicial concluída; implementação e infraestrutura ainda não iniciadas.
+
+## Desenvolvimento
+
+Requisitos: Node 22+ e, para os testes de banco, Postgres 16 acessível via variáveis `PG*`.
+
+```bash
+npm install
+cp .env.example .env.local   # preencher com o projeto Supabase
+npm run dev
+```
+
+Verificações (as mesmas da CI):
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+PGHOST=localhost PGUSER=postgres PGPASSWORD=... npm run test:db
+```
+
+- `supabase/migrations/`: schema versionado (aplicado em ordem).
+- `supabase/tests/`: testes SQL (RLS, isolamento, auditoria), executados contra um banco descartável com um stub mínimo do Supabase (`supabase/tests/support/`).
+- `src/domain/`: regras puras (centavos, datas) com testes unitários.
+- `public/_headers` e `public/_redirects`: cabeçalhos de segurança e fallback de SPA para o Cloudflare Pages.
