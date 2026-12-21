@@ -154,7 +154,7 @@ try {
   assert((await cardText(page, 'pf', 'Inter PF')).includes('R$ 500,00'), 'PF recebe R$ 500,00');
   const pfPage = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   assert(
-    pfPage.includes('Receitas recebidas R$ 0,00') && pfPage.includes('Despesas pagas R$ 0,00'),
+    pfPage.includes('Receitas recebidas R$ 0,00') && pfPage.includes('Despesas do mês R$ 0,00'),
     'transferências não contam como receita/despesa',
   );
 
@@ -204,6 +204,63 @@ try {
     'ajuste reduz saldo',
   );
 
+  // Cartão PF: compras de 50 e 100 na mesma fatura, caixa intacto até o pagamento único.
+  await page.goto(`${APP_URL}/configuracoes`);
+  await page.getByRole('button', { name: 'Novo cartão' }).click();
+  const cardDialog = page.getByRole('dialog');
+  await cardDialog.getByLabel('Nome do cartão', { exact: true }).fill('Inter Black');
+  await cardDialog.getByLabel('Banco', { exact: true }).fill('Inter');
+  await cardDialog.getByLabel('Dia do fechamento', { exact: true }).selectOption('1');
+  await cardDialog.getByLabel('Dia do vencimento', { exact: true }).selectOption('10');
+  await cardDialog.getByRole('button', { name: 'Salvar' }).click();
+  await cardDialog.waitFor({ state: 'detached' });
+  await page.goto(`${APP_URL}/pf`);
+  for (const [value, description] of [
+    ['50', 'Feira no cartão'],
+    ['100', 'Supermercado no cartão'],
+  ]) {
+    await quickEntry(page, async (d) => {
+      await d.getByLabel('Valor (R$)', { exact: true }).fill(value);
+      await d.getByLabel('Descrição', { exact: true }).fill(description);
+      await d.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Mercado' });
+      await d.getByRole('button', { name: 'Crédito' }).click();
+    });
+  }
+  assert(
+    (await cardText(page, 'pf', 'Inter PF')).includes('R$ 490,00'),
+    'compras no cartão não alteram o caixa',
+  );
+  const pfSummary = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  assert(
+    pfSummary.includes('Despesas do mês R$ 150,00'),
+    'compras contam como despesa no mês da compra',
+  );
+  await page.getByRole('link', { name: /Inter Black/ }).click();
+  await page.getByText('Supermercado no cartão').waitFor();
+  const invoiceText = (await page.locator('details.invoice').first().innerText()).replace(
+    /\s+/g,
+    ' ',
+  );
+  assert(invoiceText.includes('R$ 150,00'), 'fatura soma R$ 150,00 e expande as compras');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/cartao-desktop.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Pagar fatura' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar pagamento' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await page.getByText(/Paga em/).waitFor();
+  assert(
+    (await page.getByRole('button', { name: 'Pagar fatura' }).count()) === 0,
+    'fatura paga não oferece novo pagamento',
+  );
+  assert(
+    (await cardText(page, 'pf', 'Inter PF')).includes('R$ 340,00'),
+    'pagamento debita a conta uma única vez',
+  );
+  const afterPay = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  assert(
+    afterPay.includes('Despesas do mês R$ 150,00') && afterPay.includes('Faturas pagas R$ 150,00'),
+    'pagamento não duplica a despesa',
+  );
+
   // Regras valem no banco mesmo contornando a interface (chamada direta à API).
   const token = jwt(USERS['marina@exemplo.test'], 'marina@exemplo.test');
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -223,6 +280,21 @@ try {
   });
   const futureBody = await future.json();
   assert(future.status === 400 && futureBody.message.includes('futura'), 'API recusa data futura');
+  const invoicesRes = await fetch(`${API_URL}/invoice_summaries?select=invoice_id,payment_id`, {
+    headers,
+  });
+  const paidInvoice = (await invoicesRes.json()).find((i) => i.payment_id);
+  const repeat = await fetch(`${API_URL}/invoice_payments`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      invoice_id: paidInvoice.invoice_id,
+      account_id: pfAccount.id,
+      amount: 15000,
+      payment_date: new Date().toISOString().slice(0, 10),
+    }),
+  });
+  assert(repeat.status === 409, 'API recusa segundo pagamento da mesma fatura');
   const forged = await fetch(`${API_URL}/accounts`, {
     method: 'POST',
     headers,
