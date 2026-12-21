@@ -60,7 +60,7 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - D2. Categoria/limite: a compra no cartão conta integralmente no mês da compra, não por parcela. Caixa sai no pagamento da fatura.
 - D3. Compra no dia do fechamento entra na fatura seguinte.
 - D4. A fatura de uma compra é sempre definida pela data da compra, mesmo que a fatura já tenha sido paga; o pagamento pode ter valor ajustado e compras faltantes são lançadas depois na mesma fatura.
+- D5. Backup diário (03:17 de Brasília), guardado por 90 dias como artefato privado do GitHub (confirmado em 21/12/2026). Publicação autorizada na conta Supabase pessoal da Marina (não na conta ligada ao gerenciador de projetos).
 
 ## Pendências que afetam cálculos (aguardando a usuária)
 
-- Q5 (etapa 7). Frequência e retenção dos backups. Proposta implementada: diário (03:17 de Brasília), guardando 90 dias (máximo do GitHub para artefatos). Aguarda confirmação; mudar é só editar `.github/workflows/backup.yml`.

@@ -9,7 +9,7 @@ segredos ficam no gerenciador de senhas e nos campos de segredo do GitHub/Cloudf
 
 ## 1. Supabase (plano Free)
 
-1. Criar o projeto: região **South America (São Paulo)**; senha do banco longa e aleatória
+1. Na **conta Supabase pessoal da Marina** (não a do gerenciador de projetos), criar o projeto: região **South America (São Paulo)**; senha do banco longa e aleatória
    (guardar no gerenciador de senhas).
 2. **Auth → Sign In / Providers**: manter e-mail/senha ativo e **desativar novos cadastros**
    ("Allow new users to sign up" desligado).
@@ -57,8 +57,8 @@ migrations são aplicadas em ordem, cada uma numa transação, e ficam registrad
   de `public` + usuárias do Auth), compactado e **criptografado com AES-256** (`gpg`, senha
   `BACKUP_PASSPHRASE`) antes de sair do runner. Guardado como artefato privado do repositório.
 - Fica inativo, só com um aviso, enquanto os segredos não existirem.
-- Frequência e retenção propostas: **diário, guardando 90 dias** (máximo de artefatos no
-  GitHub). Pendente de confirmação (Q5 em DECISIONS.md).
+- Frequência e retenção: **diário, guardando 90 dias** (máximo de artefatos no GitHub),
+  confirmado pela Marina (D5 em DECISIONS.md).
 - A cada push, a CI recria tudo do zero com dados fictícios, faz o backup, restaura num banco
   novo e compara saldos, faturas, metas, previsões, limites, auditoria e extrato
   (`npm run test:backup`).
