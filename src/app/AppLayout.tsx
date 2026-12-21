@@ -31,6 +31,9 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+          <NavLink to="/planejamento" className="header-link">
+            Planejamento
+          </NavLink>
           <NavLink to="/configuracoes" className="header-link">
             Configurações
           </NavLink>

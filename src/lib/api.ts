@@ -4,6 +4,11 @@ import { AppError } from './errors';
 import type { Cents } from '../domain/money';
 import type { IsoDate } from '../domain/dates';
 import type {
+  CategoryMonthStatus,
+  MonthOverview,
+  RecurrenceFrequency,
+  RecurrenceRule,
+  TransactionKind,
   Card,
   CardInstallment,
   CardPurchase,
@@ -366,5 +371,217 @@ export async function listExpenses(params: {
       .gte('entry_date', params.from)
       .lte('entry_date', params.to)
       .order('entry_date', { ascending: false }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Planejamento
+// ---------------------------------------------------------------------------
+
+const TRANSACTION_COLUMNS =
+  'id, environment, account_id, kind, category_id, description, payment_method, status, planned_amount, planned_date, actual_amount, actual_date, invoice_tax_status, deleted_at, recurrence_id, occurrence_date, is_estimate';
+
+/** Gera (idempotente) as ocorrências de recorrências até a data. */
+export async function generateOccurrences(until: IsoDate): Promise<void> {
+  check(await db().rpc('generate_occurrences', { p_until: until }));
+}
+
+/** Previsões (de qualquer status) com data prevista no período. */
+export async function listPlanned(params: {
+  environment: Environment;
+  from: IsoDate;
+  to: IsoDate;
+}): Promise<Transaction[]> {
+  return check<Transaction[]>(
+    await db()
+      .from('transactions')
+      .select(TRANSACTION_COLUMNS)
+      .eq('environment', params.environment)
+      .is('deleted_at', null)
+      .gte('planned_date', params.from)
+      .lte('planned_date', params.to)
+      .order('planned_date'),
+  );
+}
+
+/** Pendências: previstos atrasados de um ambiente. */
+export async function listOverdue(
+  environment: Environment,
+  today: IsoDate,
+): Promise<Transaction[]> {
+  return check<Transaction[]>(
+    await db()
+      .from('transactions')
+      .select(TRANSACTION_COLUMNS)
+      .eq('environment', environment)
+      .eq('status', 'previsto')
+      .is('deleted_at', null)
+      .lt('planned_date', today)
+      .order('planned_date'),
+  );
+}
+
+/** Receitas PJ realizadas com nota fiscal pendente. */
+export async function listPendingTaxInvoices(): Promise<Transaction[]> {
+  return check<Transaction[]>(
+    await db()
+      .from('transactions')
+      .select(TRANSACTION_COLUMNS)
+      .eq('environment', 'PJ')
+      .eq('kind', 'receita')
+      .eq('status', 'realizado')
+      .eq('invoice_tax_status', 'pendente')
+      .is('deleted_at', null)
+      .order('actual_date'),
+  );
+}
+
+export interface PlannedInput {
+  id: string;
+  account_id: string;
+  kind: TransactionKind;
+  category_id: string | null;
+  description: string;
+  payment_method: PaymentMethod | null;
+  planned_amount: Cents;
+  planned_date: IsoDate;
+  is_estimate: boolean;
+  invoice_tax_status?: InvoiceTaxStatus;
+}
+
+export async function createPlanned(input: PlannedInput): Promise<void> {
+  checkInsert(
+    await db()
+      .from('transactions')
+      .insert({ ...input, status: 'previsto' }),
+  );
+}
+
+export async function updatePlanned(
+  id: string,
+  patch: Partial<Omit<PlannedInput, 'id' | 'kind'>>,
+): Promise<void> {
+  check(await db().from('transactions').update(patch).eq('id', id));
+}
+
+export async function confirmPlanned(
+  id: string,
+  data: { account_id: string; actual_amount: Cents; actual_date: IsoDate },
+): Promise<void> {
+  check(
+    await db()
+      .from('transactions')
+      .update({ ...data, status: 'realizado' })
+      .eq('id', id),
+  );
+}
+
+export async function setPlannedStatus(
+  id: string,
+  status: 'previsto' | 'cancelado',
+): Promise<void> {
+  const patch =
+    status === 'previsto' ? { status, actual_amount: null, actual_date: null } : { status };
+  check(await db().from('transactions').update(patch).eq('id', id));
+}
+
+export async function listRecurrences(environment: Environment): Promise<RecurrenceRule[]> {
+  return check<RecurrenceRule[]>(
+    await db()
+      .from('recurrence_rules')
+      .select(
+        'id, environment, account_id, kind, category_id, description, payment_method, amount, is_estimate, frequency, start_date, end_date',
+      )
+      .eq('environment', environment)
+      .order('description'),
+  );
+}
+
+export interface RecurrenceInput {
+  id: string;
+  account_id: string;
+  kind: TransactionKind;
+  category_id: string | null;
+  description: string;
+  payment_method: PaymentMethod | null;
+  amount: Cents;
+  is_estimate: boolean;
+  frequency: RecurrenceFrequency;
+  start_date: IsoDate;
+  end_date: IsoDate | null;
+}
+
+export async function createRecurrence(
+  input: RecurrenceInput,
+  generateUntil: IsoDate,
+): Promise<void> {
+  checkInsert(await db().from('recurrence_rules').insert(input));
+  await generateOccurrences(generateUntil);
+}
+
+export async function endRecurrence(ruleId: string, from: IsoDate): Promise<void> {
+  check(await db().rpc('end_recurrence', { p_rule_id: ruleId, p_from: from }));
+}
+
+export async function updateRecurrenceFrom(
+  transactionId: string,
+  data: {
+    account_id: string;
+    category_id: string | null;
+    description: string;
+    payment_method: PaymentMethod | null;
+    amount: Cents;
+    is_estimate: boolean;
+    start_date: IsoDate;
+  },
+): Promise<void> {
+  check(
+    await db().rpc('update_recurrence_from', {
+      p_transaction_id: transactionId,
+      p_account_id: data.account_id,
+      p_category_id: data.category_id,
+      p_description: data.description,
+      p_payment_method: data.payment_method,
+      p_amount: data.amount,
+      p_is_estimate: data.is_estimate,
+      p_start_date: data.start_date,
+    }),
+  );
+}
+
+export async function getMonthOverview(
+  environment: Environment,
+  month: IsoDate,
+  monthEnd: IsoDate,
+): Promise<MonthOverview> {
+  await generateOccurrences(monthEnd);
+  const rows = check<MonthOverview[]>(
+    await db().rpc('month_overview', { p_environment: environment, p_month: month }),
+  );
+  return rows[0]!;
+}
+
+export async function getCategoryStatus(
+  environment: Environment,
+  month: IsoDate,
+): Promise<CategoryMonthStatus[]> {
+  return check<CategoryMonthStatus[]>(
+    await db().rpc('category_month_status', { p_environment: environment, p_month: month }),
+  );
+}
+
+export async function setCategoryBudget(params: {
+  categoryId: string;
+  month: IsoDate;
+  amount: Cents | null;
+  scope: 'mes' | 'futuros';
+}): Promise<void> {
+  check(
+    await db().rpc('set_category_budget', {
+      p_category_id: params.categoryId,
+      p_month: params.month,
+      p_amount: params.amount,
+      p_scope: params.scope,
+    }),
   );
 }

@@ -735,3 +735,111 @@ fieldset.field legend {
   background: #e6f4ea;
   color: var(--state-ok);
 }
+
+.group-title {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: var(--space-4) 0 var(--space-1);
+}
+
+.status-badge.previsto {
+  background: #e8f0fe;
+  color: #1f4fa8;
+}
+
+.status-badge.atrasado {
+  background: #fde8e8;
+  color: var(--state-danger);
+}
+
+.status-badge.realizado {
+  background: #e6f4ea;
+  color: var(--state-ok);
+}
+
+.status-badge.cancelado {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.planned-row.status-cancelado .entry-main {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.overview .highlight dd {
+  color: var(--primary);
+}
+
+label.radio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.limit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.limit-head,
+.limit-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.limit-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.limit-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-muted);
+  overflow: hidden;
+  margin: var(--space-1) 0;
+}
+
+.limit-bar span {
+  display: block;
+  height: 100%;
+  background: var(--state-ok);
+}
+
+.level-atencao .limit-bar span {
+  background: var(--state-warn);
+}
+
+.level-excedido .limit-bar span {
+  background: var(--state-danger);
+}
+
+.level-excedido .limit-foot span:first-child {
+  color: var(--state-danger);
+  font-weight: 600;
+}
+
+.planning-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}

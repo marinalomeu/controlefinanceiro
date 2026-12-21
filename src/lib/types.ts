@@ -45,6 +45,9 @@ export interface Category {
   archived_at: string | null;
 }
 
+export type RecurrenceFrequency = 'mensal' | 'anual';
+export type BudgetLevel = 'sem_limite' | 'ok' | 'atencao' | 'excedido';
+
 export interface Transaction {
   id: string;
   environment: Environment;
@@ -60,6 +63,9 @@ export interface Transaction {
   actual_date: IsoDate | null;
   invoice_tax_status: InvoiceTaxStatus | null;
   deleted_at: string | null;
+  recurrence_id?: string | null;
+  occurrence_date?: IsoDate | null;
+  is_estimate?: boolean;
 }
 
 export interface Transfer {
@@ -173,4 +179,48 @@ export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
   fechada: 'Fechada',
   vencida: 'Vencida',
   paga: 'Paga',
+};
+
+export interface RecurrenceRule {
+  id: string;
+  environment: Environment;
+  account_id: string;
+  kind: TransactionKind;
+  category_id: string | null;
+  description: string;
+  payment_method: PaymentMethod | null;
+  amount: Cents;
+  is_estimate: boolean;
+  frequency: RecurrenceFrequency;
+  start_date: IsoDate;
+  end_date: IsoDate | null;
+}
+
+export interface MonthOverview {
+  current_balance: Cents;
+  income_received: Cents;
+  income_pending: Cents;
+  expenses_month: Cents;
+  expenses_pending: Cents;
+  invoices_pending: Cents;
+  overdue_count: number;
+  projected_balance: Cents;
+}
+
+export interface CategoryMonthStatus {
+  category_id: string;
+  name: string;
+  color: string;
+  archived: boolean;
+  budget: Cents | null;
+  spent: Cents;
+  planned: Cents;
+  level: BudgetLevel;
+}
+
+export const STATUS_LABEL: Record<TransactionStatus | 'atrasado', string> = {
+  previsto: 'Previsto',
+  atrasado: 'Atrasado',
+  realizado: 'Realizado',
+  cancelado: 'Cancelado',
 };

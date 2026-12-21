@@ -1,5 +1,5 @@
 import type { ExpenseEntry, LedgerEntry } from '../../lib/types';
-import { groupEntries, summarize, toMonthItems } from './groupEntries';
+import { groupEntries, toMonthItems } from './groupEntries';
 
 const base: Omit<LedgerEntry, 'source' | 'amount' | 'payment_method' | 'source_id'> = {
   account_id: 'a',
@@ -75,11 +75,5 @@ describe('groupEntries', () => {
       ['Transferências', 50000],
       ['Ajustes de saldo', -300],
     ]);
-  });
-});
-
-describe('summarize', () => {
-  it('despesas por competência incluem cartão; pagamento de fatura e transferências não', () => {
-    expect(summarize(items)).toEqual({ income: 100000, expenses: 38550, invoicePayments: 15000 });
   });
 });

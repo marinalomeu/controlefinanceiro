@@ -49,3 +49,39 @@ export const useExpenses = (environment: Environment, from: IsoDate, to: IsoDate
     queryKey: ['expenses', environment, from, to],
     queryFn: () => api.listExpenses({ environment, from, to }),
   });
+
+export const usePlanned = (environment: Environment, from: IsoDate, to: IsoDate) =>
+  useQuery({
+    queryKey: ['planned', environment, from, to],
+    queryFn: async () => {
+      await api.generateOccurrences(to);
+      return api.listPlanned({ environment, from, to });
+    },
+  });
+
+export const useOverdue = (environment: Environment, today: IsoDate) =>
+  useQuery({
+    queryKey: ['overdue', environment, today],
+    queryFn: () => api.listOverdue(environment, today),
+  });
+
+export const usePendingTaxInvoices = (enabled: boolean) =>
+  useQuery({ queryKey: ['tax-pending'], queryFn: api.listPendingTaxInvoices, enabled });
+
+export const useRecurrences = (environment: Environment) =>
+  useQuery({
+    queryKey: ['recurrences', environment],
+    queryFn: () => api.listRecurrences(environment),
+  });
+
+export const useMonthOverview = (environment: Environment, month: IsoDate, monthEnd: IsoDate) =>
+  useQuery({
+    queryKey: ['overview', environment, month],
+    queryFn: () => api.getMonthOverview(environment, month, monthEnd),
+  });
+
+export const useCategoryStatus = (environment: Environment, month: IsoDate) =>
+  useQuery({
+    queryKey: ['category-status', environment, month],
+    queryFn: () => api.getCategoryStatus(environment, month),
+  });

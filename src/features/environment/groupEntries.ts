@@ -86,24 +86,3 @@ export function groupEntries(entries: MonthItem[]): EntryGroup[] {
   }
   return [...groups.values()].sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
 }
-
-/**
- * Totais do período. Despesas por competência incluem compras no cartão (valor integral, no mês
- * da compra); o pagamento da fatura é saída de caixa, não despesa. Transferências e ajustes
- * não são receita nem despesa.
- */
-export function summarize(entries: MonthItem[]): {
-  income: Cents;
-  expenses: Cents;
-  invoicePayments: Cents;
-} {
-  let income = 0;
-  let expenses = 0;
-  let invoicePayments = 0;
-  for (const e of entries) {
-    if (e.source === 'receita') income += e.amount;
-    if (e.source === 'despesa' || e.source === 'compra_cartao') expenses += -e.amount;
-    if (e.source === 'pagamento_fatura') invoicePayments += -e.amount;
-  }
-  return { income, expenses, invoicePayments };
-}

@@ -16,7 +16,8 @@ import { EmptyState, ErrorState, Loading } from '../../ui/states';
 import { CardTile } from '../cards/CardTile';
 import { categoryLabel } from '../categories/categoryOptions';
 import { useOpenEntry } from '../entries/EntryContext';
-import { groupEntries, summarize, toMonthItems, type MonthItem } from './groupEntries';
+import { groupEntries, toMonthItems, type MonthItem } from './groupEntries';
+import { CategoryLimitsPanel, MonthOverviewPanel, PendingPanel } from './PlanningPanels';
 
 const TITLE: Record<Environment, string> = { PF: 'Pessoa Física', PJ: 'Pessoa Jurídica' };
 
@@ -131,6 +132,15 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
         </section>
       )}
 
+      <div className="planning-grid">
+        <PendingPanel
+          environment={environment}
+          invoices={invoices.data ?? []}
+          cardName={cardName}
+        />
+        <CategoryLimitsPanel environment={environment} month={period.from} />
+      </div>
+
       <section className="card" aria-labelledby="mov-title">
         <div className="section-header">
           <h2 id="mov-title">Movimentações</h2>
@@ -155,6 +165,7 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
           </div>
         </div>
 
+        <MonthOverviewPanel environment={environment} month={period.from} monthEnd={period.to} />
         {loadingMonth ? (
           <Loading />
         ) : monthError ? (
@@ -169,7 +180,6 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
           <p className="muted">Nenhuma movimentação realizada neste período.</p>
         ) : (
           <>
-            <MonthSummary entries={items} />
             {groupEntries(items).map((g) => (
               <details key={g.key} className="entry-group" open>
                 <summary>
@@ -201,31 +211,5 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
         )}
       </section>
     </div>
-  );
-}
-
-function MonthSummary({ entries }: { entries: MonthItem[] }) {
-  const { income, expenses, invoicePayments } = summarize(entries);
-  return (
-    <dl className="summary-row">
-      <div>
-        <dt>Receitas recebidas</dt>
-        <dd>
-          <Money value={income} />
-        </dd>
-      </div>
-      <div>
-        <dt>Despesas do mês</dt>
-        <dd>
-          <Money value={expenses} />
-        </dd>
-      </div>
-      <div>
-        <dt>Faturas pagas</dt>
-        <dd>
-          <Money value={invoicePayments} />
-        </dd>
-      </div>
-    </dl>
   );
 }
