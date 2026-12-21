@@ -10,3 +10,6 @@ Aplicação web privada, individual, responsiva, em português brasileiro. Objet
 - PJ: checklist de nota fiscal por receita (não se aplica, pendente, emitida); sem emissão ou armazenamento.
 - Lista de desejos sem compromisso financeiro; converter em meta opcionalmente. Metas com valor-alvo, aportes, retiradas, progresso, histórico e vínculo opcional com reserva bancária; sem vínculo, aporte altera apenas progresso, sem alterar saldo bancário. Rendimento manual, sem cálculo de CDI.
 - Ocultar valores; backups periódicos; sem notificações externas, exportação, integração bancária, importação, IA, documentos ou multiusuário.
+
+## Projeção de caixa — definição aprovada
+Dashboard PF, PJ e consolidado: três indicadores separados para o mês selecionado: caixa disponível atual, caixa após pagar compromissos previstos pendentes (sem receitas futuras), e caixa projetado incluindo recebimentos previstos pendentes. Simulação somente leitura, sem alterar saldos ou confirmar lançamentos.
