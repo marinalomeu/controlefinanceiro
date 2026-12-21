@@ -49,6 +49,9 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P24. Meta vinculada a uma conta: os aportes/retiradas são reservas reais daquela conta (o progresso é parte do reservado, nunca somado de novo). A conta da meta é definida na criação e não muda. Meta sem conta é virtual e não aceita conta no movimento.
 - P25. Retirada direta da conta só usa a reserva livre (fora de metas); dinheiro de meta sai pela meta. Meta com valor guardado não pode ser excluída (retirar antes ou arquivar). Meta arquivada não recebe aportes.
 - P26. Saldo do resumo e projeção do mês partem do disponível (total − reservado). Validação de "guardar ≤ disponível" usa o disponível atual; movimentos de reserva não podem ter data futura. Tipo, conta e meta de um movimento não mudam (exclua e registre outro); valor, data e motivo são editáveis.
+- P27. "Ocultar valores" (botão de olho no topo) mascara todos os valores exibidos em todas as telas (R$ ••••) e é lembrado neste navegador. Campos de formulário que a usuária abre para digitar ou editar mostram o valor em edição.
+- P28. Consolidado é somente leitura: saldos disponível/reservado/total, resumo do mês PF | PJ | soma e disponível por conta, sem botões de lançamento nem links para extrato. Soma direta de PF + PJ: transferências entre ambientes já não são receita nem despesa em nenhum lado.
+- P29. No celular, a navegação principal fica numa barra inferior fixa; o botão "+" de lançamento rápido fica acima dela.
 - P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
 
 ## Decisões da usuária (21/12/2026)

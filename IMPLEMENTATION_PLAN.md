@@ -21,7 +21,7 @@ e2e/                   Playwright
 3. **Cartão** *(concluída)* — configuração de fechamento/vencimento, compras parceladas, geração idempotente de faturas, pagamento integral único (constraint `unique(invoice_id)`), listas agrupadas por forma de pagamento, fatura expansível. *Depende de Q1–Q4.*
 4. **Planejamento** *(concluída)* — previsões únicas e recorrentes (fixa/estimada, com/sem fim), ocorrências com chave única, confirmação preservando previsão, edição "só esta"/"esta e futuras", cancelamento, projeção, checklist de pendências/atrasos, checklist fiscal PJ, limites por mês com vigência e indicadores 80/100%.
 5. **Reservas e metas** *(concluída)* — movimentos de reserva (guardar, retirar, rendimento manual), metas com aportes/retiradas e vínculo opcional à conta, desejos convertíveis em meta.
-6. **Dashboards e UX** — dashboard mensal PF/PJ, consolidado somente leitura, seletor de mês (inclusive futuro), ocultar valores global, refinamento visual e mobile.
+6. **Dashboards e UX** *(concluída)* — dashboard mensal PF/PJ, consolidado somente leitura, seletor de mês (inclusive futuro), ocultar valores global, refinamento visual e mobile.
 7. **Produção** — E2E, revisão de segurança, backup criptografado + teste de restauração, provisionamento do Supabase e Cloudflare Pages (contas gratuitas criadas/autorizadas pela usuária), deploy.
 
 ## Infraestrutura (custo zero, a validar ao provisionar)

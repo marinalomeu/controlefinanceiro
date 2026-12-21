@@ -390,6 +390,41 @@ try {
     'meta virtual e desejo não alteram o banco',
   );
 
+  // Consolidado: PF + PJ, somente leitura.
+  await page.goto(`${APP_URL}/consolidado`);
+  const table = page.getByRole('table');
+  await table.waitFor();
+  const consolidated = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  assert(
+    consolidated.includes('Disponível hoje R$ 2.140,10') &&
+      consolidated.includes('Reservado R$ 100,50') &&
+      consolidated.includes('Total R$ 2.240,60'),
+    'consolidado soma PF (140,10) e PJ (2.000,00)',
+  );
+  assert(
+    (await table.getByRole('row', { name: /Receitas recebidas/ }).innerText())
+      .replace(/\s+/g, ' ')
+      .endsWith('R$ 0,00 R$ 0,00 R$ 0,00'),
+    'transferências PJ→PF não viram receita no consolidado',
+  );
+  assert(
+    (await page.getByRole('button', { name: 'Lançamento rápido' }).count()) === 0,
+    'consolidado não oferece lançamento',
+  );
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/consolidado-desktop.png`, fullPage: true });
+
+  // Ocultar valores vale em todas as telas e é lembrado ao recarregar.
+  await page.getByRole('button', { name: 'Ocultar valores' }).click();
+  for (const path of ['consolidado', 'pf', 'metas', 'planejamento']) {
+    await page.goto(`${APP_URL}/${path}`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await page.waitForTimeout(400);
+    const text = await page.locator('main').innerText();
+    assert(!/R\$\s?\d/.test(text) && text.includes('R$ ••••'), `valores ocultos em /${path}`);
+  }
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/oculto-desktop.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Mostrar valores' }).click();
+
   // Regras valem no banco mesmo contornando a interface (chamada direta à API).
   const token = jwt(USERS['marina@exemplo.test'], 'marina@exemplo.test');
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -452,6 +487,27 @@ try {
   await mobile.getByLabel('Valor (R$)', { exact: true }).waitFor();
   if (SHOTS) await mobile.screenshot({ path: `${SHOTS}/lancamento-mobile.png` });
   assert(true, 'lançamento rápido abre no celular');
+  await mobile.keyboard.press('Escape');
+  // Navegação inferior no celular, com uma captura por tela.
+  for (const [name, heading] of [
+    ['Consolidado', 'Consolidado'],
+    ['Planejamento', 'Planejamento'],
+    ['Metas', 'Metas e desejos'],
+    ['PJ', 'Pessoa Jurídica'],
+  ]) {
+    await mobile.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name }).click();
+    await mobile.getByRole('heading', { name: heading, level: 1 }).waitFor();
+    await mobile.waitForTimeout(300);
+    if (SHOTS)
+      await mobile.screenshot({
+        path: `${SHOTS}/${name.toLowerCase()}-mobile.png`,
+        fullPage: true,
+      });
+    const overflow = await mobile.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    assert(!overflow, `sem rolagem horizontal no celular: ${heading}`);
+  }
 
   // Outra usuária não vê nada.
   const other = await browser.newPage();
