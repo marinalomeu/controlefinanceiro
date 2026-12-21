@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { ICONS, LineIcon } from '../../ui/BrandMark';
 import { formatDateBR } from '../../domain/dates';
 import type { Card, InvoiceSummary } from '../../lib/types';
 import { Money } from '../../ui/Money';
@@ -10,9 +12,14 @@ export function CardTile({ card, invoices }: { card: Card; invoices: InvoiceSumm
     <Link
       to={`/cartao/${card.id}`}
       className="card account-card"
-      style={{ borderTopColor: card.color }}
+      style={{ '--accent': card.color } as CSSProperties}
     >
-      <span className="account-bank">Cartão · {card.bank}</span>
+      <span className="account-head">
+        <span className="bank-mark" aria-hidden="true">
+          <LineIcon d={ICONS.card} size={18} />
+        </span>
+        <span className="account-bank">Cartão · {card.bank}</span>
+      </span>
       <span className="account-name">{card.name}</span>
       <Money value={open?.total_amount ?? 0} className="account-balance" />
       <span className="muted small">

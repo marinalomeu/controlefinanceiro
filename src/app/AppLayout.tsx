@@ -5,6 +5,7 @@ import { EntryContext, type EntryRequest } from '../features/entries/EntryContex
 import { EntryForm } from '../features/entries/EntryForm';
 import { useHideValues } from '../ui/hideValuesContext';
 import { Modal } from '../ui/Modal';
+import { BrandMark } from '../ui/BrandMark';
 
 const sections = [
   { to: '/pf', label: 'PF', icon: 'M4 20c0-4 4-6 8-6s8 2 8 6M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8' },
@@ -48,7 +49,10 @@ export function AppLayout() {
     <EntryContext.Provider value={openEntry}>
       <div className="app-shell">
         <header className="app-header">
-          <span className="brand">Controle Financeiro</span>
+          <span className="brand">
+            <BrandMark />
+            <span className="brand-name">Controle Financeiro</span>
+          </span>
           <nav aria-label="Principal" className="main-nav">
             {sections.map((v) => (
               <NavLink key={v.to} to={v.to} className="nav-link">

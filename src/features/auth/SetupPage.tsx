@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { Field } from '../../ui/Field';
+import { BrandMark } from '../../ui/BrandMark';
 
 /**
  * Primeiro acesso: cria a única usuária do sistema. Só funciona com o código de configuração
@@ -32,6 +33,7 @@ export function SetupPage() {
   return (
     <main className="auth-page">
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
+        <BrandMark size={24} />
         <h1>Primeiro acesso</h1>
         <p className="muted">Defina o e-mail e a senha de entrada. Isso é feito uma única vez.</p>
         <Field label="Código de configuração">
