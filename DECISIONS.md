@@ -30,19 +30,24 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P4. Previsões/recorrências podem ter forma "crédito": ao confirmar, geram a compra no cartão.
 - P5. A projeção de saldo inclui as faturas em aberto pelo vencimento (debitadas da conta padrão de pagamento), além das receitas/despesas previstas.
 - P6. Dia de fechamento/vencimento inexistente no mês (ex.: 31 em fevereiro) usa o último dia do mês.
-- P7. Fatura fechada e não paga ainda aceita lançamentos atrasados; o pagamento deve ser igual ao total no momento do pagamento. Após pago, a fatura é travada.
-- P8. Compras com parcela em fatura já paga não podem ser editadas/excluídas na V1 (estorno/crédito no cartão fora do escopo).
-- P9. Alterar fechamento/vencimento do cartão vale apenas para faturas ainda não geradas.
+- P7. Pagamento de fatura é integral e único por fatura, mas registra o valor efetivamente pago (pode diferir do total calculado); a tela mostra a diferença entre compras e valor pago. Pagamento pode ser editado ou desfeito (auditado).
+- P8. Compras continuam editáveis/excluíveis mesmo com fatura paga; a fatura é recalculada e a diferença aparece para conciliação (estorno/crédito no cartão fora do escopo).
+- P9. Faturas são materializadas (datas de fechamento/vencimento fixadas na criação). Alterar fechamento/vencimento do cartão vale para faturas ainda não criadas.
+- P15. A fatura é paga por conta do mesmo ambiente do cartão; pagar fatura PJ com conta PF exige antes uma transferência.
+- P16. Compra no cartão não pode ter data futura; parcelas de 1 a 48.
 - P11. Saldo pode ficar negativo (ex.: cheque especial); o sistema não bloqueia, apenas mostra.
 - P12. Movimento realizado não pode ter data futura nem anterior à data do saldo inicial da conta; futuro é planejamento (etapa 4).
 - P13. Conta e categoria arquivadas continuam no histórico e nos saldos, mas não recebem novos lançamentos. O ambiente (PF/PJ) de conta e categoria não muda após criada.
 - P14. Ajuste de saldo não é editável: exclui-se e registra-se outro (ambos auditados).
 - P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
 
+## Decisões da usuária (21/12/2026)
+
+- D1. Pode haver vários cartões, tanto PF quanto PJ (amplia o "um cartão" do PRD).
+- D2. Categoria/limite: a compra no cartão conta integralmente no mês da compra, não por parcela. Caixa sai no pagamento da fatura.
+- D3. Compra no dia do fechamento entra na fatura seguinte.
+- D4. A fatura de uma compra é sempre definida pela data da compra, mesmo que a fatura já tenha sido paga; o pagamento pode ter valor ajustado e compras faltantes são lançadas depois na mesma fatura.
+
 ## Pendências que afetam cálculos (aguardando a usuária)
 
-- Q1. O cartão de crédito pertence ao ambiente PF ou PJ?
-- Q2. Competência das compras no cartão (para categorias e limites): mês de vencimento da fatura de cada parcela, ou mês da compra (1ª parcela) + meses seguintes?
-- Q3. Compra realizada no dia do fechamento: entra na fatura que fecha ou na seguinte?
-- Q4. Compra lançada depois que a fatura de destino já foi paga: vai para a próxima fatura em aberto (preservando a data da compra) ou é bloqueada?
 - Q5 (etapa 7). Frequência e retenção dos backups.
