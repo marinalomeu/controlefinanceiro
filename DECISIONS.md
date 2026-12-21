@@ -13,7 +13,7 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 | T5 | "Hoje" calculado em `America/Sao_Paulo`; status "atrasado" é derivado, nunca gravado. | Regra de negócio. |
 | T6 | Exclusão sempre lógica (`deleted_at`) + `audit_events` gravado por trigger com before/after. | Histórico preservado. |
 | T7 | Testes: Vitest (lógica de domínio e UI), testes SQL contra Postgres 16 local com schema `auth` simulado (RLS, isolamento, atomicidade), Playwright para fluxos principais. | Executáveis em CI sem serviços pagos. |
-| T8 | Backup: `pg_dump` agendado via GitHub Actions, criptografado antes de armazenar como artefato privado; restauração testada em Postgres local. Frequência/retenção a confirmar na etapa 7. | Plano gratuito do Supabase não oferece backup baixável. |
+| T8 | Backup: `pg_dump` dos dados (public + usuárias do Auth) agendado via GitHub Actions, criptografado com AES-256 (gpg) antes de sair do runner e guardado como artefato privado; restauração numa transação, em banco novo com as migrations, conferida pelo manifesto. Demonstrado a cada push na CI. Frequência/retenção: ver Q5. | Plano gratuito do Supabase não oferece backup baixável. |
 | T9 | Preferência "ocultar valores" fica no navegador (não é dado financeiro). | Não conflita com "localStorage não é fonte de verdade". |
 | T10 | Privilégios padrão revogados para `anon`/`authenticated` (tabelas e funções); cada objeto concede explicitamente. Teste SQL garante RLS + política + `owner_id` em toda tabela de `public` e nenhum acesso de `anon`. | Defesa em profundidade além do RLS. |
 | T11 | Cadastro público desabilitado no Auth (`supabase/config.toml` e painel em produção); usuária criada manualmente no painel. Login com mensagem genérica de erro. | Requisito de acesso privado. |
@@ -63,4 +63,4 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 
 ## Pendências que afetam cálculos (aguardando a usuária)
 
-- Q5 (etapa 7). Frequência e retenção dos backups.
+- Q5 (etapa 7). Frequência e retenção dos backups. Proposta implementada: diário (03:17 de Brasília), guardando 90 dias (máximo do GitHub para artefatos). Aguarda confirmação; mudar é só editar `.github/workflows/backup.yml`.

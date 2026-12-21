@@ -1,0 +1,32 @@
+name: Migrations em produção
+
+# Só roda manualmente (Actions → "Migrations em produção" → Run workflow).
+# Aplica as migrations pendentes no banco do Supabase usando o segredo SUPABASE_DB_URL.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Digite APLICAR para confirmar'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: inputs.confirmar == 'APLICAR'
+    runs-on: ubuntu-24.04
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Verificar segredo
+        run: test -n "$DATABASE_URL" || { echo "::error::Segredo SUPABASE_DB_URL ausente"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: Instalar cliente psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Aplicar migrations pendentes
+        run: bash scripts/db-migrate.sh
