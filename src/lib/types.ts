@@ -206,6 +206,12 @@ export interface MonthOverview {
   invoices_pending: Cents;
   overdue_count: number;
   projected_balance: Cents;
+  /** Saídas pendentes até o fim do mês (despesas previstas, inclusive atrasadas, e faturas). */
+  pending_outflows: Cents;
+  /** Recebimentos previstos pendentes até o fim do mês. */
+  pending_inflows: Cents;
+  /** Caixa atual menos as saídas pendentes (sem receitas futuras). */
+  after_bills_balance: Cents;
 }
 
 export interface CategoryMonthStatus {

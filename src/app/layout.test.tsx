@@ -31,6 +31,9 @@ const zero: MonthOverview = {
   invoices_pending: 0,
   overdue_count: 0,
   projected_balance: 0,
+  pending_outflows: 0,
+  pending_inflows: 0,
+  after_bills_balance: 0,
 };
 
 beforeEach(() => {
@@ -40,8 +43,19 @@ beforeEach(() => {
   mocked.getMonthOverview!.mockImplementation((env: string) =>
     Promise.resolve(
       env === 'PF'
-        ? { ...zero, expenses_month: 10000, projected_balance: 190000 }
-        : { ...zero, income_received: 500000, projected_balance: 250000 },
+        ? {
+            ...zero,
+            expenses_month: 10000,
+            current_balance: 200000,
+            after_bills_balance: 190000,
+            projected_balance: 190000,
+          }
+        : {
+            ...zero,
+            current_balance: 250000,
+            after_bills_balance: 250000,
+            projected_balance: 250000,
+          },
     ),
   );
 });
@@ -78,10 +92,13 @@ describe('consolidado', () => {
     const table = await screen.findByRole('table');
     const despesas = within(table).getByRole('row', { name: /Despesas do mês/ });
     expect(despesas).toHaveTextContent('R$ 100,00R$ 0,00R$ 100,00');
-    const projecao = within(table).getByRole('row', { name: /Projeção fim do mês/ });
+    const projecao = within(table).getByRole('row', { name: /Caixa projetado/ });
     expect(projecao).toHaveTextContent('R$ 4.400,00');
-    // Disponível PF 2000 + PJ 2500.
-    expect(screen.getByText('Disponível hoje').nextElementSibling).toHaveTextContent('R$ 4.500,00');
+    // Caixa atual PF 2000 + PJ 2500, no topo.
+    const caixa = screen.getByRole('region', { name: 'Projeção de caixa' });
+    expect(within(caixa).getByText('Caixa atual').nextElementSibling).toHaveTextContent(
+      'R$ 4.500,00',
+    );
     expect(screen.queryByRole('button', { name: 'Lançamento rápido' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Novo lançamento/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Inter PF/ })).not.toBeInTheDocument();

@@ -11,5 +11,8 @@ export function sumOverviews(a: MonthOverview, b: MonthOverview): MonthOverview 
     invoices_pending: a.invoices_pending + b.invoices_pending,
     overdue_count: a.overdue_count + b.overdue_count,
     projected_balance: a.projected_balance + b.projected_balance,
+    pending_outflows: a.pending_outflows + b.pending_outflows,
+    pending_inflows: a.pending_inflows + b.pending_inflows,
+    after_bills_balance: a.after_bills_balance + b.after_bills_balance,
   };
 }

@@ -53,6 +53,7 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P27. "Ocultar valores" (botão de olho no topo) mascara todos os valores exibidos em todas as telas (R$ ••••) e é lembrado neste navegador. Campos de formulário que a usuária abre para digitar ou editar mostram o valor em edição.
 - P28. Consolidado é somente leitura: saldos disponível/reservado/total, resumo do mês PF | PJ | soma e disponível por conta, sem botões de lançamento nem links para extrato. Soma direta de PF + PJ: transferências entre ambientes já não são receita nem despesa em nenhum lado.
 - P29. No celular, a navegação principal fica numa barra inferior fixa; o botão "+" de lançamento rápido fica acima dela.
+- P30. Projeção de caixa (definição aprovada): topo de PF, PJ e Consolidado com Caixa atual, Após contas previstas e Caixa projetado, para o mês selecionado e meses futuros (incluindo pendências dos meses intermediários e atrasadas). Em mês já encerrado não há o que simular: mostra só o disponível no fim do mês. O "Disponível hoje" do cabeçalho saiu por repetir o Caixa atual.
 - P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
 
 ## Decisões da usuária (21/12/2026)

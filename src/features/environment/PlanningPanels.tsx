@@ -24,7 +24,7 @@ import { Money } from '../../ui/Money';
 import { ErrorState, Loading } from '../../ui/states';
 import { ConfirmPlannedDialog } from '../planning/ConfirmPlannedDialog';
 
-/** Resumo do mês: realizado, pendente e projeção de saldo ao fim do mês. */
+/** Resumo do mês: realizado e pendente (a projeção de caixa fica no topo da página). */
 export function MonthOverviewPanel({
   environment,
   month,
@@ -77,12 +77,6 @@ export function MonthOverviewPanel({
           </dd>
         </div>
       )}
-      <div className="highlight">
-        <dt>{past ? 'Saldo no fim do mês' : 'Projeção fim do mês'}</dt>
-        <dd>
-          <Money value={o.projected_balance} />
-        </dd>
-      </div>
     </dl>
   );
 }

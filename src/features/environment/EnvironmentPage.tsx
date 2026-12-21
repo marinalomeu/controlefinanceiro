@@ -9,6 +9,7 @@ import {
   useExpenses,
   useInvoices,
   useLedger,
+  useMonthOverview,
 } from '../../lib/queries';
 import type { Environment } from '../../lib/types';
 import { Money } from '../../ui/Money';
@@ -17,6 +18,7 @@ import { CardTile } from '../cards/CardTile';
 import { categoryLabel } from '../categories/categoryOptions';
 import { useOpenEntry } from '../entries/EntryContext';
 import { groupEntries, toMonthItems, type MonthItem } from './groupEntries';
+import { CashProjection } from './CashProjection';
 import { CategoryLimitsPanel, MonthOverviewPanel, PendingPanel } from './PlanningPanels';
 
 const TITLE: Record<Environment, string> = { PF: 'Pessoa Física', PJ: 'Pessoa Jurídica' };
@@ -29,6 +31,7 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
   const categories = useCategories();
   const ledger = useLedger(environment, period.from, period.to);
   const expenses = useExpenses(environment, period.from, period.to);
+  const overview = useMonthOverview(environment, period.from, period.to);
   const invoices = useInvoices({
     environment,
     fromMonth: addMonths(`${today.slice(0, 7)}-01`, -6),
@@ -45,7 +48,6 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
   );
   const accountName = new Map(accounts.data.map((a) => [a.id, a.name] as const));
   const cardName = new Map((cards.data ?? []).map((c) => [c.id, c.name] as const));
-  const available = envAccounts.reduce((s, a) => s + a.available_balance, 0);
 
   function editEntry(e: MonthItem) {
     if (e.source === 'receita' || e.source === 'despesa') {
@@ -83,9 +85,6 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
       <div className="page-header">
         <div>
           <h1>{TITLE[environment]}</h1>
-          <p className="muted">
-            Disponível hoje: <Money value={available} />
-          </p>
         </div>
         <div className="header-actions">
           <div className="period-nav">
@@ -118,6 +117,15 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
           </button>
         </div>
       </div>
+
+      {envAccounts.length > 0 && (
+        <CashProjection
+          overview={overview.data}
+          monthEnd={period.to}
+          error={overview.error}
+          onRetry={overview.refetch}
+        />
+      )}
 
       {envAccounts.length === 0 ? (
         <EmptyState title="Nenhuma conta cadastrada">

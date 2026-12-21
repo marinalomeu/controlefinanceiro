@@ -271,7 +271,7 @@ try {
   const afterPay = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   assert(
     afterPay.includes('Despesas do mês R$ 150,00') &&
-      afterPay.includes('Projeção fim do mês R$ 340,00'),
+      afterPay.includes('Caixa projetado R$ 340,00'),
     'pagamento não duplica a despesa',
   );
 
@@ -293,11 +293,14 @@ try {
   await page.locator('li', { hasText: 'Internet fictícia' }).getByText('Previsto').waitFor();
   await page.getByRole('button', { name: 'Mês anterior' }).click();
   await page.goto(`${APP_URL}/pf`);
-  await page.getByText('Projeção fim do mês').waitFor();
+  await page.getByText('Caixa projetado').waitFor();
   await page.waitForTimeout(300);
   const projected = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   assert(
-    projected.includes('A pagar R$ 120,00') && projected.includes('Projeção fim do mês R$ 220,00'),
+    projected.includes('A pagar R$ 120,00') &&
+      projected.includes('Caixa atual R$ 340,00') &&
+      projected.includes('Após contas previstas R$ 220,00') &&
+      projected.includes('Caixa projetado R$ 220,00'),
     'previsão entra na projeção sem alterar o saldo',
   );
   assert((await cardText(page, 'pf', 'Inter PF')).includes('R$ 340,00'), 'saldo real intacto');
@@ -329,7 +332,7 @@ try {
   await page.getByText(/Excedido/).waitFor();
   const month = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   assert(
-    month.includes('Projeção fim do mês R$ 240,10') && month.includes('A pagar R$ 0,00'),
+    month.includes('Caixa projetado R$ 240,10') && month.includes('A pagar R$ 0,00'),
     'projeção após confirmar sem dupla contagem',
   );
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pf-planejamento.png`, fullPage: true });
@@ -364,7 +367,7 @@ try {
   );
   const withReserve = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   assert(
-    withReserve.includes('Projeção fim do mês R$ 140,10') &&
+    withReserve.includes('Caixa projetado R$ 140,10') &&
       withReserve.includes('Receitas recebidas R$ 0,00'),
     'projeção parte do disponível; rendimento não é receita',
   );
@@ -409,9 +412,9 @@ try {
   await table.waitFor();
   const consolidated = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   assert(
-    consolidated.includes('Disponível hoje R$ 2.140,10') &&
-      consolidated.includes('Reservado R$ 100,50') &&
-      consolidated.includes('Total R$ 2.240,60'),
+    consolidated.includes('Caixa atual R$ 2.140,10') &&
+      consolidated.includes('Reservado hoje R$ 100,50') &&
+      consolidated.includes('Total hoje R$ 2.240,60'),
     'consolidado soma PF (140,10) e PJ (2.000,00)',
   );
   assert(

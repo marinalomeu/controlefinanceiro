@@ -6,6 +6,7 @@ import { useAccounts, useMonthOverview } from '../../lib/queries';
 import type { MonthOverview } from '../../lib/types';
 import { Money } from '../../ui/Money';
 import { EmptyState, ErrorState, Loading } from '../../ui/states';
+import { CashProjection } from '../environment/CashProjection';
 
 const ROWS: { key: keyof MonthOverview; label: string; futureOnly?: boolean }[] = [
   { key: 'income_received', label: 'Receitas recebidas' },
@@ -13,6 +14,7 @@ const ROWS: { key: keyof MonthOverview; label: string; futureOnly?: boolean }[] 
   { key: 'expenses_month', label: 'Despesas do mês' },
   { key: 'expenses_pending', label: 'A pagar', futureOnly: true },
   { key: 'invoices_pending', label: 'Faturas a pagar', futureOnly: true },
+  { key: 'after_bills_balance', label: 'Após contas previstas', futureOnly: true },
 ];
 
 /** Visão analítica PF + PJ. Somente leitura: sem lançamentos nem extrato unificado. */
@@ -27,13 +29,12 @@ export function ConsolidatedPage() {
   if (accounts.isPending) return <Loading />;
   if (accounts.isError) return <ErrorState error={accounts.error} onRetry={accounts.refetch} />;
   const visible = accounts.data.filter((a) => !a.archived_at || a.total_balance !== 0);
-  const sum = (k: 'available_balance' | 'reserved_balance' | 'total_balance') =>
-    visible.reduce((s, a) => s + a[k], 0);
+  const sum = (k: 'reserved_balance' | 'total_balance') => visible.reduce((s, a) => s + a[k], 0);
 
   const overviewError = pf.error ?? pj.error;
   const both = pf.data && pj.data ? { PF: pf.data, PJ: pj.data } : null;
   const total = both ? sumOverviews(both.PF, both.PJ) : null;
-  const projectionLabel = past ? 'Disponível no fim do mês' : 'Projeção fim do mês';
+  const projectionLabel = past ? 'Disponível no fim do mês' : 'Caixa projetado';
 
   return (
     <div className="page">
@@ -66,30 +67,31 @@ export function ConsolidatedPage() {
       {visible.length === 0 ? (
         <EmptyState title="Nenhuma conta cadastrada" />
       ) : (
-        <dl className="balance-cards consolidated-totals">
-          <div className="card">
-            <dt>Disponível hoje</dt>
-            <dd>
-              <Money value={sum('available_balance')} />
-            </dd>
-          </div>
-          <div className="card">
-            <dt>Reservado</dt>
-            <dd>
-              <Money value={sum('reserved_balance')} />
-            </dd>
-          </div>
-          <div className="card">
-            <dt>Total</dt>
-            <dd>
-              <Money value={sum('total_balance')} />
-            </dd>
-          </div>
-          <div className="card highlight-card">
-            <dt>{projectionLabel}</dt>
-            <dd>{total ? <Money value={total.projected_balance} /> : '…'}</dd>
-          </div>
-        </dl>
+        <>
+          <CashProjection
+            overview={total}
+            monthEnd={period.to}
+            error={overviewError}
+            onRetry={() => {
+              void pf.refetch();
+              void pj.refetch();
+            }}
+          />
+          <dl className="balance-cards consolidated-totals">
+            <div className="card">
+              <dt>Reservado hoje</dt>
+              <dd>
+                <Money value={sum('reserved_balance')} />
+              </dd>
+            </div>
+            <div className="card">
+              <dt>Total hoje</dt>
+              <dd>
+                <Money value={sum('total_balance')} />
+              </dd>
+            </div>
+          </dl>
+        </>
       )}
 
       <section className="card" aria-labelledby="cons-mes">

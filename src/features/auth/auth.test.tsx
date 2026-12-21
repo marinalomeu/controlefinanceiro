@@ -22,6 +22,9 @@ vi.mock('../../lib/api', () => ({
     invoices_pending: 0,
     overdue_count: 0,
     projected_balance: 0,
+    pending_outflows: 0,
+    pending_inflows: 0,
+    after_bills_balance: 0,
   }),
   getCategoryStatus: vi.fn().mockResolvedValue([]),
 }));

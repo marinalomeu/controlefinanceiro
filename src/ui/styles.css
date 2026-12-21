@@ -1108,3 +1108,14 @@ label.radio {
     white-space: normal;
   }
 }
+
+/* Projeção de caixa no topo dos painéis. */
+.cash-projection {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.cash-cards .card {
+  display: grid;
+  gap: var(--space-1);
+}
