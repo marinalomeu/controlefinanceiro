@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { supabase } from './lib/supabase';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { AppRoutes } from './app/AppRoutes';
+import { HideValuesProvider } from './ui/HideValuesProvider';
 import './ui/styles.css';
 
 const queryClient = new QueryClient({
@@ -18,9 +19,11 @@ root.render(
     {supabase ? (
       <QueryClientProvider client={queryClient}>
         <AuthProvider client={supabase} onSignOut={() => queryClient.clear()}>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
+          <HideValuesProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </HideValuesProvider>
         </AuthProvider>
       </QueryClientProvider>
     ) : (

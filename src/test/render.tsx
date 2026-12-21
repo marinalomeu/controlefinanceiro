@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { vi } from 'vitest';
 import { AuthContext, type AuthState } from '../features/auth/AuthContext';
+import { HideValuesProvider } from '../ui/HideValuesProvider';
 
 export const fakeSession = { access_token: 'x', user: { id: 'u' } } as unknown as Session;
 
@@ -25,7 +26,9 @@ export function renderWithProviders(
   render(
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={authValue}>
-        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        <HideValuesProvider>
+          <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        </HideValuesProvider>
       </AuthContext.Provider>
     </QueryClientProvider>,
   );
