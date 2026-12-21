@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDateBR, todayInSaoPaulo } from '../../domain/dates';
 import { addMonths, formatPeriod, periodFor, shiftPeriod } from '../../domain/period';
@@ -140,9 +140,14 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
               key={a.id}
               to={`/conta/${a.id}`}
               className="card account-card"
-              style={{ borderTopColor: a.color }}
+              style={{ '--accent': a.color } as CSSProperties}
             >
-              <span className="account-bank">{a.bank}</span>
+              <span className="account-head">
+                <span className="bank-mark" aria-hidden="true">
+                  {a.bank.trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="account-bank">{a.bank}</span>
+              </span>
               <span className="account-name">{a.name}</span>
               <Money value={a.available_balance} className="account-balance" />
               <span className="muted small">disponível</span>

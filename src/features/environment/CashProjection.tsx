@@ -2,6 +2,7 @@ import { formatDateBR, todayInSaoPaulo } from '../../domain/dates';
 import type { MonthOverview } from '../../lib/types';
 import { Money } from '../../ui/Money';
 import { ErrorState, Loading } from '../../ui/states';
+import { ICONS, LineIcon } from '../../ui/BrandMark';
 
 interface Props {
   overview: MonthOverview | null | undefined;
@@ -24,7 +25,10 @@ export function CashProjection({ overview, monthEnd, error, onRetry }: Props) {
     return (
       <section aria-label="Caixa" className="cash-projection">
         <dl className="balance-cards cash-cards">
-          <div className="card">
+          <div className="card cash-now">
+            <span className="cash-icon">
+              <LineIcon d={ICONS.wallet} />
+            </span>
             <dt>Disponível no fim do mês</dt>
             <dd>
               <Money value={overview.projected_balance} />
@@ -39,14 +43,20 @@ export function CashProjection({ overview, monthEnd, error, onRetry }: Props) {
   return (
     <section aria-label="Projeção de caixa" className="cash-projection">
       <dl className="balance-cards cash-cards">
-        <div className="card">
+        <div className="card cash-now">
+          <span className="cash-icon">
+            <LineIcon d={ICONS.wallet} />
+          </span>
           <dt>Caixa atual</dt>
           <dd>
             <Money value={overview.current_balance} />
           </dd>
           <span className="muted small">disponível hoje, sem reservas</span>
         </div>
-        <div className="card">
+        <div className="card cash-after">
+          <span className="cash-icon">
+            <LineIcon d={ICONS.receipt} />
+          </span>
           <dt>Após contas previstas</dt>
           <dd>
             <Money value={overview.after_bills_balance} />
@@ -55,7 +65,10 @@ export function CashProjection({ overview, monthEnd, error, onRetry }: Props) {
             − <Money value={overview.pending_outflows} /> a pagar
           </span>
         </div>
-        <div className="card highlight-card">
+        <div className="card highlight-card cash-projected">
+          <span className="cash-icon">
+            <LineIcon d={ICONS.trend} />
+          </span>
           <dt>Caixa projetado</dt>
           <dd>
             <Money value={overview.projected_balance} />

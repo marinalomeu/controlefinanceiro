@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { Field } from '../../ui/Field';
+import { BrandMark } from '../../ui/BrandMark';
 
 export function LoginPage() {
   const { session, signIn } = useAuth();
@@ -24,6 +25,7 @@ export function LoginPage() {
   return (
     <main className="auth-page">
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
+        <BrandMark size={24} />
         <h1>Controle Financeiro</h1>
         <p className="muted">Acesso privado</p>
         <Field label="E-mail">
