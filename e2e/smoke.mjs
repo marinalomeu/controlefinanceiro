@@ -257,9 +257,69 @@ try {
   );
   const afterPay = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   assert(
-    afterPay.includes('Despesas do mês R$ 150,00') && afterPay.includes('Faturas pagas R$ 150,00'),
+    afterPay.includes('Despesas do mês R$ 150,00') &&
+      afterPay.includes('Projeção fim do mês R$ 340,00'),
     'pagamento não duplica a despesa',
   );
+
+  // Planejamento: previsão mensal, projeção, confirmação com valor diferente e limite.
+  await page.goto(`${APP_URL}/planejamento`);
+  await page.getByRole('button', { name: 'Nova previsão' }).click();
+  const plan = page.getByRole('dialog');
+  await plan.getByLabel('Valor previsto (R$)', { exact: true }).fill('120');
+  await plan.getByLabel('Descrição', { exact: true }).fill('Internet fictícia');
+  await plan.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Mercado' });
+  await plan.getByLabel('Repetir', { exact: true }).selectOption('mensal');
+  await plan.getByRole('button', { name: 'Salvar' }).click();
+  await plan.waitFor({ state: 'detached' });
+  const planRow = page.locator('li', { hasText: 'Internet fictícia' }).first();
+  await planRow.getByText('Previsto').waitFor();
+  await page.getByText('Recorrências ativas').waitFor();
+  await page.locator('li', { hasText: 'Todo mês' }).waitFor();
+  await page.getByRole('button', { name: 'Próximo mês' }).click();
+  await page.locator('li', { hasText: 'Internet fictícia' }).getByText('Previsto').waitFor();
+  await page.getByRole('button', { name: 'Mês anterior' }).click();
+  await page.goto(`${APP_URL}/pf`);
+  await page.getByText('Projeção fim do mês').waitFor();
+  await page.waitForTimeout(300);
+  const projected = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  assert(
+    projected.includes('A pagar R$ 120,00') && projected.includes('Projeção fim do mês R$ 220,00'),
+    'previsão entra na projeção sem alterar o saldo',
+  );
+  assert((await cardText(page, 'pf', 'Inter PF')).includes('R$ 340,00'), 'saldo real intacto');
+  await page.goto(`${APP_URL}/planejamento`);
+  await page
+    .locator('li', { hasText: 'Internet fictícia' })
+    .getByRole('button', { name: 'Confirmar' })
+    .click();
+  const conf = page.getByRole('dialog');
+  await conf.getByLabel('Valor real (R$)', { exact: true }).fill('99,90');
+  await conf.getByRole('button', { name: 'Confirmar' }).click();
+  await conf.waitFor({ state: 'detached' });
+  const doneRow = page.locator('li', { hasText: 'Internet fictícia' }).first();
+  await doneRow.getByText('Realizado').waitFor();
+  assert(
+    (await doneRow.innerText()).replace(/\s+/g, ' ').includes('previsto R$ 120,00'),
+    'confirmação preserva o valor previsto',
+  );
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/planejamento-desktop.png`, fullPage: true });
+  assert(
+    (await cardText(page, 'pf', 'Inter PF')).includes('R$ 240,10'),
+    'confirmação debita o valor real',
+  );
+  await page.getByRole('button', { name: 'Definir limite de Mercado' }).click();
+  const lim = page.getByRole('dialog');
+  await lim.getByLabel('Limite mensal (vazio = sem limite)', { exact: true }).fill('200');
+  await lim.getByRole('button', { name: 'Salvar limite' }).click();
+  await lim.waitFor({ state: 'detached' });
+  await page.getByText(/Excedido/).waitFor();
+  const month = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  assert(
+    month.includes('Projeção fim do mês R$ 240,10') && month.includes('A pagar R$ 0,00'),
+    'projeção após confirmar sem dupla contagem',
+  );
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/pf-planejamento.png`, fullPage: true });
 
   // Regras valem no banco mesmo contornando a interface (chamada direta à API).
   const token = jwt(USERS['marina@exemplo.test'], 'marina@exemplo.test');

@@ -80,7 +80,7 @@ export function MonthOverviewPanel({
       <div className="highlight">
         <dt>{past ? 'Saldo no fim do mês' : 'Projeção fim do mês'}</dt>
         <dd>
-          <Money value={o.projected_balance} signed />
+          <Money value={o.projected_balance} />
         </dd>
       </div>
     </dl>
@@ -104,7 +104,10 @@ export function PendingPanel({
   const markIssued = useFinanceMutation((id: string) =>
     api.updateTransaction(id, { invoice_tax_status: 'emitida' }),
   );
-  const unpaid = invoices.filter((i) => i.status === 'vencida' || i.status === 'fechada');
+  // Fatura sem compras não é pendência.
+  const unpaid = invoices.filter(
+    (i) => i.total_amount > 0 && (i.status === 'vencida' || i.status === 'fechada'),
+  );
   const overdueItems = overdue.data ?? [];
   const taxItems = environment === 'PJ' ? (tax.data ?? []) : [];
   const total = overdueItems.length + unpaid.length + taxItems.length;

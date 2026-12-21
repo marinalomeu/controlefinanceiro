@@ -120,8 +120,23 @@ describe('pendências', () => {
     });
   });
 
-  it('sem pendências mostra estado vazio', async () => {
-    renderWithProviders(<PendingPanel environment="PF" invoices={[]} cardName={new Map()} />);
+  it('sem pendências mostra estado vazio (fatura vencida sem compras não conta)', async () => {
+    const empty = {
+      invoice_id: 'inv-0',
+      environment: 'PF' as const,
+      card_id: 'card-1',
+      reference_month: '2026-11-01',
+      closing_date: '2026-11-01',
+      due_date: '2026-11-10',
+      total_amount: 0,
+      items: 0,
+      payment_id: null,
+      paid_amount: null,
+      payment_date: null,
+      payment_account_id: null,
+      status: 'vencida' as const,
+    };
+    renderWithProviders(<PendingPanel environment="PF" invoices={[empty]} cardName={new Map()} />);
     expect(await screen.findByText('Nada pendente.')).toBeInTheDocument();
     expect(mocked.listPendingTaxInvoices).not.toHaveBeenCalled();
   });

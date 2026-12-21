@@ -44,6 +44,7 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P19. Confirmar grava valor/data reais e preserva a previsão; dá para desfazer a confirmação e cancelar/reativar uma ocorrência.
 - P20. Projeção do mês = saldo atual + previstos pendentes até o fim do mês (inclusive atrasados) − faturas não pagas com vencimento até o fim do mês. Mês passado mostra o saldo realizado no fim do mês. Projeção é por ambiente (faturas não têm conta definida antes do pagamento).
 - P21. Limite: consumo realizado (conta + cartão na data da compra) contra o limite vigente; previsões pendentes aparecem à parte. Arquivar a categoria mantém o histórico.
+- P22. Indicador de limite: abaixo de 80% "dentro do limite", de 80% a 100% "atenção", acima de 100% "excedido". Novo limite vale por padrão "deste mês em diante"; "só neste mês" também disponível. Fatura sem compras não aparece como pendência.
 - P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
 
 ## Decisões da usuária (21/12/2026)
