@@ -13,10 +13,7 @@ PSQL=(psql -X -q -v ON_ERROR_STOP=1 --no-psqlrc)
 export PGDATABASE="$DB"
 
 "${PSQL[@]}" -f supabase/tests/support/supabase_stub.sql
-for f in supabase/migrations/*.sql; do
-  echo "migration: $f"
-  "${PSQL[@]}" -f "$f"
-done
+bash scripts/db-migrate.sh
 "${PSQL[@]}" -f supabase/tests/support/helpers.sql
 
 failed=0

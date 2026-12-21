@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "bash scripts/db-test.sh",
-    "test:e2e": "bash e2e/run.sh"
+    "test:e2e": "bash e2e/run.sh",
+    "test:backup": "bash scripts/backup-restore-test.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
