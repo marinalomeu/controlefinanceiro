@@ -64,3 +64,4 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 
 ## Pendências que afetam cálculos (aguardando a usuária)
 
+- Nenhuma.
