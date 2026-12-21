@@ -1,28 +1,36 @@
 #!/usr/bin/env bash
-# Executa o teste ponta a ponta completo: banco descartável + PostgREST + build + navegador.
-# Requer: Postgres (variáveis PG*), POSTGREST_BIN e Playwright com Chromium disponível.
+# Teste ponta a ponta completo: banco descartável + build + Worker real (wrangler dev, workerd)
+# + navegador. Requer Postgres (variáveis PG*) e Playwright com Chromium disponível.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-OUT="$(mktemp -d)"
+DB="${E2E_DB_NAME:-controlefinanceiro_e2e}"
+PORT="${E2E_PORT:-8787}"
+PSQL=(psql -X -q -v ON_ERROR_STOP=1 --no-psqlrc)
+export E2E_DATABASE_URL="postgresql://${PGUSER}:${PGPASSWORD}@${PGHOST:-localhost}:${PGPORT:-5432}/${DB}"
+export E2E_BOOTSTRAP_SECRET='codigo-de-configuracao-ficticio'
+export APP_URL="http://localhost:${PORT}"
+export WRANGLER_SEND_METRICS=false
+
+LOG="$(mktemp)"
 cleanup() {
-  [[ -n "${STACK_PID:-}" ]] && kill "$STACK_PID" 2>/dev/null || true
-  [[ -n "${PREVIEW_PID:-}" ]] && kill "$PREVIEW_PID" 2>/dev/null || true
-  rm -rf "${OUT:?}"
+  [[ -n "${WORKER_PID:-}" ]] && kill "$WORKER_PID" 2>/dev/null || true
+  rm -f "$LOG"
 }
 trap cleanup EXIT
 
-e2e/stack.sh >"$OUT/stack.log" 2>&1 &
-STACK_PID=$!
+PGDATABASE=postgres "${PSQL[@]}" -c "drop database if exists \"$DB\" with (force)" -c "create database \"$DB\""
+DATABASE_URL="$E2E_DATABASE_URL" bash scripts/db-migrate.sh >/dev/null
+npm run -s build >/dev/null
 
-VITE_SUPABASE_URL=http://supabase.test VITE_SUPABASE_ANON_KEY=anon \
-  node_modules/.bin/vite build --outDir "$OUT/dist" --emptyOutDir --logLevel error
-node_modules/.bin/vite preview --outDir "$OUT/dist" --port 4173 --strictPort >"$OUT/preview.log" 2>&1 &
-PREVIEW_PID=$!
+node_modules/.bin/wrangler dev --port "$PORT" --log-level warn \
+  --var "DATABASE_URL:$E2E_DATABASE_URL" --var "BOOTSTRAP_SECRET:$E2E_BOOTSTRAP_SECRET" \
+  >"$LOG" 2>&1 &
+WORKER_PID=$!
 
-for _ in $(seq 1 30); do
-  curl -sf http://localhost:3000/ >/dev/null 2>&1 && curl -sf http://localhost:4173/ >/dev/null 2>&1 && break
+for _ in $(seq 1 60); do
+  curl -sf "$APP_URL/api/auth/setup" >/dev/null 2>&1 && break
   sleep 1
 done
 
-node e2e/smoke.mjs || { echo "--- stack.log"; tail -20 "$OUT/stack.log"; exit 1; }
+node e2e/smoke.mjs || { echo "--- worker.log"; tail -30 "$LOG"; exit 1; }

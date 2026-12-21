@@ -1,99 +1,56 @@
-// Teste ponta a ponta do núcleo financeiro pela interface, contra PostgREST + Postgres reais.
-// O Auth do Supabase é simulado: o login devolve um JWT assinado com o segredo do PostgREST.
-// Pré-requisitos: e2e/stack.sh em execução e o app servido em APP_URL (build com
-// VITE_SUPABASE_URL=http://supabase.test).
-import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+// Teste ponta a ponta pela interface, contra o Worker real (wrangler dev / workerd) e Postgres.
+// Nada é simulado: login próprio, API, cabeçalhos e CSP de produção (public/_headers).
+// Pré-requisitos: e2e/run.sh (banco descartável + build + wrangler dev em APP_URL).
 import { createRequire } from 'node:module';
+import pg from 'pg';
+import { hashPassword } from '../worker/security.ts';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const APP_URL = process.env.APP_URL ?? 'http://localhost:4173';
-const API_URL = process.env.API_URL ?? 'http://localhost:3000';
-const SECRET = process.env.E2E_JWT_SECRET ?? 'segredo-de-teste-local-com-32-caracteres-ou-mais';
+const APP_URL = process.env.APP_URL ?? 'http://localhost:8787';
+const DATABASE_URL = process.env.E2E_DATABASE_URL;
+const SETUP_CODE = process.env.E2E_BOOTSTRAP_SECRET ?? 'codigo-de-configuracao-ficticio';
 const SHOTS = process.env.SCREENSHOT_DIR;
-const USERS = {
-  'marina@exemplo.test': '00000000-0000-0000-0000-0000000000e1',
-  'intrusa@exemplo.test': '00000000-0000-0000-0000-0000000000e2',
-};
-
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-function jwt(sub, email) {
-  const now = Math.floor(Date.now() / 1000);
-  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, email, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 3600 })}`;
-  return `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
-}
-
-// Cabeçalhos de produção (public/_headers), aplicados às páginas do app. Única troca: o
-// backend simulado (http://supabase.test) entra no connect-src no lugar do *.supabase.co.
-const PROD_HEADERS = Object.fromEntries(
-  readFileSync(new URL('../public/_headers', import.meta.url), 'utf8')
-    .split('\n')
-    .filter((line) => /^\s+[\w-]+:/.test(line))
-    .map((line) => {
-      const i = line.indexOf(':');
-      return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
-    }),
-);
-const CSP = PROD_HEADERS['Content-Security-Policy'].replace(
-  'connect-src',
-  'connect-src http://supabase.test',
-);
+const PASSWORD = 'senha-ficticia-longa';
 const cspViolations = [];
 
 async function wireBackend(page) {
   page.on('console', (msg) => {
     if (msg.text().includes('Content Security Policy')) cspViolations.push(msg.text());
   });
-  await page.route(`${APP_URL}/**`, async (route) => {
-    if (route.request().resourceType() !== 'document') return route.continue();
-    const response = await route.fetch();
-    return route.fulfill({
-      response,
-      headers: { ...response.headers(), ...PROD_HEADERS, 'Content-Security-Policy': CSP },
+}
+
+/** Segunda usuária, criada direto no banco (o primeiro acesso cria só uma). */
+async function createSecondUser(email) {
+  const client = new pg.Client({ connectionString: DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query('insert into auth.users (email, password_hash) values ($1, $2)', [
+      email,
+      await hashPassword(PASSWORD),
+    ]);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Sessão para chamadas diretas à API (sem passar pela interface). */
+async function apiSession(email) {
+  const res = await fetch(`${APP_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: PASSWORD }),
+  });
+  const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
+  return async (op, input = {}) => {
+    const r = await fetch(`${APP_URL}/api/op/${op}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify(input),
     });
-  });
-  await page.route('http://supabase.test/**', async (route) => {
-    const req = route.request();
-    const url = new URL(req.url());
-    if (url.pathname === '/auth/v1/token') {
-      const { email, password } = JSON.parse(req.postData() ?? '{}');
-      const id = USERS[email];
-      if (!id || password !== 'senha-ficticia') {
-        return route.fulfill({
-          status: 400,
-          json: { error: 'invalid_grant', error_description: 'Invalid login credentials' },
-        });
-      }
-      const user = {
-        id,
-        email,
-        aud: 'authenticated',
-        role: 'authenticated',
-        app_metadata: {},
-        user_metadata: {},
-        created_at: new Date().toISOString(),
-      };
-      return route.fulfill({
-        json: {
-          access_token: jwt(id, email),
-          token_type: 'bearer',
-          expires_in: 3600,
-          expires_at: Math.floor(Date.now() / 1000) + 3600,
-          refresh_token: 'r',
-          user,
-        },
-      });
-    }
-    if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, body: '' });
-    if (url.pathname.startsWith('/rest/v1/')) {
-      const target = API_URL + url.pathname.replace('/rest/v1', '') + url.search;
-      const response = await route.fetch({ url: target });
-      return route.fulfill({ response });
-    }
-    return route.fulfill({ status: 404, json: {} });
-  });
+    return { status: r.status, body: await r.json() };
+  };
 }
 
 function assert(cond, msg) {
@@ -104,7 +61,7 @@ function assert(cond, msg) {
 async function login(page, email) {
   await page.goto(`${APP_URL}/login`);
   await page.getByLabel('E-mail', { exact: true }).fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill('senha-ficticia');
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.getByRole('heading', { name: 'Pessoa Física' }).waitFor();
 }
@@ -143,6 +100,33 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await wireBackend(page);
+
+  // Primeiro acesso: código errado é recusado; o certo cria a usuária e entra.
+  const doc = await page.goto(`${APP_URL}/primeiro-acesso`);
+  const headers = doc.headers();
+  assert(
+    headers['content-security-policy']?.includes("connect-src 'self'") &&
+      headers['x-frame-options'] === 'DENY',
+    'páginas servidas com a CSP e os cabeçalhos de produção',
+  );
+  await page.getByLabel('Código de configuração', { exact: true }).fill('codigo-errado');
+  await page.getByLabel('E-mail', { exact: true }).fill('marina@exemplo.test');
+  await page.getByLabel('Senha (mínimo 12 caracteres)', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Criar acesso' }).click();
+  await page.getByRole('alert').waitFor();
+  assert(
+    (await page.getByRole('alert').innerText()).includes('Código de configuração inválido'),
+    'primeiro acesso recusa código errado',
+  );
+  await page.getByLabel('Código de configuração', { exact: true }).fill(SETUP_CODE);
+  await page.getByRole('button', { name: 'Criar acesso' }).click();
+  await page.getByRole('heading', { name: 'Pessoa Física' }).waitFor();
+  assert(true, 'primeiro acesso cria a usuária e entra');
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('button', { name: 'Entrar' }).waitFor();
+  assert(true, 'sair volta para o login');
+  await createSecondUser('intrusa@exemplo.test');
 
   // Login inválido.
   await page.goto(`${APP_URL}/login`);
@@ -455,53 +439,51 @@ try {
   await page.getByRole('button', { name: 'Mostrar valores' }).click();
 
   // Regras valem no banco mesmo contornando a interface (chamada direta à API).
-  const token = jwt(USERS['marina@exemplo.test'], 'marina@exemplo.test');
-  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-  const accountsRes = await fetch(`${API_URL}/accounts?select=id,name`, { headers });
-  const pfAccount = (await accountsRes.json()).find((a) => a.name === 'Inter PF');
+  const api = await apiSession('marina@exemplo.test');
+  const pfAccount = (await api('listAccounts')).body.data.find((a) => a.name === 'Inter PF');
   const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-  const future = await fetch(`${API_URL}/transactions`, {
+  const future = await api('createRealizedTransaction', {
+    id: crypto.randomUUID(),
+    account_id: pfAccount.id,
+    kind: 'receita',
+    category_id: null,
+    description: 'Futuro',
+    payment_method: null,
+    actual_amount: 1000,
+    actual_date: tomorrow,
+  });
+  assert(
+    future.status === 400 && future.body.error.message.includes('futura'),
+    'API recusa data futura',
+  );
+  const paidInvoice = (await api('listInvoices', {})).body.data.find((i) => i.payment_id);
+  const repeat = await api('payInvoice', {
+    id: crypto.randomUUID(),
+    invoice_id: paidInvoice.invoice_id,
+    account_id: pfAccount.id,
+    amount: 15000,
+    payment_date: new Date().toISOString().slice(0, 10),
+  });
+  assert(
+    repeat.status === 400 && ['23505', 'P0001'].includes(repeat.body.error.code),
+    'API recusa segundo pagamento da mesma fatura',
+  );
+  const forged = await api('createAccount', {
+    owner_id: crypto.randomUUID(),
+    environment: 'PF',
+    bank: 'X',
+    name: 'Forjada',
+    color: '#123456',
+    opening_balance: 0,
+    opening_date: '2026-01-01',
+  });
+  assert(forged.status === 400, 'API recusa owner_id forjado');
+  const anon = await fetch(`${APP_URL}/api/op/listAccounts`, {
     method: 'POST',
-    headers,
-    body: JSON.stringify({
-      account_id: pfAccount.id,
-      kind: 'receita',
-      description: 'Futuro',
-      actual_amount: 1000,
-      actual_date: tomorrow,
-    }),
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
   });
-  const futureBody = await future.json();
-  assert(future.status === 400 && futureBody.message.includes('futura'), 'API recusa data futura');
-  const invoicesRes = await fetch(`${API_URL}/invoice_summaries?select=invoice_id,payment_id`, {
-    headers,
-  });
-  const paidInvoice = (await invoicesRes.json()).find((i) => i.payment_id);
-  const repeat = await fetch(`${API_URL}/invoice_payments`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      invoice_id: paidInvoice.invoice_id,
-      account_id: pfAccount.id,
-      amount: 15000,
-      payment_date: new Date().toISOString().slice(0, 10),
-    }),
-  });
-  assert(repeat.status === 409, 'API recusa segundo pagamento da mesma fatura');
-  const forged = await fetch(`${API_URL}/accounts`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      owner_id: USERS['intrusa@exemplo.test'],
-      environment: 'PF',
-      bank: 'X',
-      name: 'Forjada',
-      opening_date: '2026-01-01',
-    }),
-  });
-  assert(forged.status === 401 || forged.status === 403, 'API recusa owner_id forjado');
-  const anon = await fetch(`${API_URL}/accounts`);
-  assert(anon.status === 401 || anon.status === 403, 'API recusa acesso anônimo');
+  assert(anon.status === 401, 'API recusa acesso anônimo');
 
   // Mobile: lançamento rápido acessível.
   const mobile = await browser.newPage({

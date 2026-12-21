@@ -1,7 +1,7 @@
 name: Migrations em produção
 
 # Só roda manualmente (Actions → "Migrations em produção" → Run workflow).
-# Aplica as migrations pendentes no banco do Supabase usando o segredo SUPABASE_DB_URL.
+# Aplica as migrations pendentes no banco do Neon usando o segredo DATABASE_URL.
 on:
   workflow_dispatch:
     inputs:
@@ -21,10 +21,10 @@ jobs:
     if: inputs.confirmar == 'APLICAR'
     runs-on: ubuntu-24.04
     env:
-      DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - name: Verificar segredo
-        run: test -n "$DATABASE_URL" || { echo "::error::Segredo SUPABASE_DB_URL ausente"; exit 1; }
+        run: test -n "$DATABASE_URL" || { echo "::error::Segredo DATABASE_URL ausente"; exit 1; }
       - uses: actions/checkout@v4
       - name: Instalar cliente psql
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
