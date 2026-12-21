@@ -1,3 +1,5 @@
 # Arquitetura proposta
 React + TypeScript + Vite, Cloudflare Pages, Supabase Postgres/Auth, GitHub privado. Alternativas somente se justificadas. Começar sem custo recorrente se limites vigentes permitirem; validar disponibilidade, suspensão por inatividade e backups antes de produção. Não contratar sem autorização.
 Login de uma usuária provisionada, desabilitar cadastro público, RLS em todas as tabelas, políticas por auth.uid(), sem service role no navegador. Segredos em ambiente seguro, .env.example sem valores. Operações financeiras compostas via funções SQL transacionais com autorização, constraints e idempotência. Não usar localStorage como fonte de verdade. HTTPS, logs sem valores sensíveis. Backups protegidos, testar restauração; definir frequência/retenção com usuária conforme recursos disponíveis. CI lint, typecheck, testes e build. Nenhuma infraestrutura foi provisionada.
+
+> Atualização (D6, 21/12/2026): por decisão da Marina, Supabase e Cloudflare Pages foram substituídos por Neon (Postgres) e Cloudflare Worker (app + API com login próprio), a mesma stack do gerenciador de projetos. Ver DECISIONS.md e DEPLOY.md.

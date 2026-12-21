@@ -1,0 +1,56 @@
+name: Backup
+
+# Backup lógico criptografado do banco de produção, guardado como artefato privado deste
+# repositório. Fica inativo (só registra um aviso) até os segredos serem configurados.
+# Frequência e retenção: diário, 90 dias (DECISIONS.md, D5).
+on:
+  schedule:
+    - cron: '17 6 * * *' # todo dia às 03:17 (Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Verificar configuração
+        id: cfg
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::notice::Backup não configurado (DATABASE_URL/BACKUP_PASSPHRASE ausentes)."
+            echo "ativo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ativo=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.cfg.outputs.ativo == 'true'
+        uses: actions/checkout@v4
+      - name: Instalar pg_dump 17 (mesma versão do Neon)
+        if: steps.cfg.outputs.ativo == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Gerar backup criptografado
+        if: steps.cfg.outputs.ativo == 'true'
+        run: bash scripts/backup.sh backups
+      - name: Guardar como artefato privado
+        if: steps.cfg.outputs.ativo == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: backups/*.gpg
+          if-no-files-found: error
+          retention-days: 90
