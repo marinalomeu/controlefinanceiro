@@ -8,3 +8,5 @@
 - Categorias arquivadas preservam relatórios; limite mensal alterável só no mês ou futuros; compra de cartão mantém categoria.
 - Nota fiscal PJ marcada sem anexos; desejo não afeta caixa; meta 7500 com aporte 500 mostra 7000 restantes.
 - Consolidado somente leitura; ocultação de valores abrangente; mobile permite lançamento rápido; backup restaurável demonstrado antes de produção.
+
+- Compra de R$ 300 em dezembro parcelada em três faturas de janeiro a março: gasto categorizado integral em dezembro, compromissos de R$ 100 em cada mês futuro, caixa somente no pagamento. Limite fixo de R$ 500 com gasto de R$ 300 não vira R$ 700 no mês seguinte; percentual não disponível.
