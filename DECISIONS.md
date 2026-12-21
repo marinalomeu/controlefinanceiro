@@ -64,6 +64,7 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - D4. A fatura de uma compra é sempre definida pela data da compra, mesmo que a fatura já tenha sido paga; o pagamento pode ter valor ajustado e compras faltantes são lançadas depois na mesma fatura.
 - D5. Backup diário (03:17 de Brasília), guardado por 90 dias como artefato privado do GitHub (confirmado em 21/12/2026). Publicação autorizada (inicialmente na conta Supabase pessoal da Marina; substituído por D6).
 - D6. Trocar o Supabase pelo Neon e usar a mesma stack Cloudflare do gerenciador de projetos (Worker com API e login próprio), num projeto Neon e num Worker separados dos do gerenciador (confirmado em 21/12/2026).
+- D7. Visual pastel aprovado (21/12/2026): fonte Plus Jakarta Sans auto-hospedada, cards com a cor do banco, projeção de caixa colorida e tags de status com indicador. Verde/amarelo/vermelho seguem só para estados.
 
 ## Pendências que afetam cálculos (aguardando a usuária)
 
