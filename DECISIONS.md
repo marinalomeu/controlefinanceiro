@@ -7,17 +7,17 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 | # | Decisão | Motivo |
 |---|---------|--------|
 | T1 | Stack da proposta mantida: React + TypeScript + Vite (SPA), Supabase (Postgres + Auth), Cloudflare Pages, GitHub Actions. | Atende ao escopo com custo recorrente zero nos planos gratuitos; nenhuma alternativa se justifica. |
-| T2 | Toda escrita financeira passa por funções SQL (`security invoker`, transacionais) chamadas via RPC; o navegador não escreve diretamente nas tabelas de movimento. | Atomicidade, validação central e auditoria garantida. |
+| T2 | Movimentos de linha única (receita, despesa, transferência, ajuste) são gravados direto na tabela, com RLS, grants por coluna, constraints e triggers de validação no mesmo commit; operações compostas (pagamento de fatura, confirmação de previsão, aporte em meta etc.) usam funções SQL transacionais. Exclusão física não é concedida ao cliente. | Atomicidade e validação no banco, sem duplicar regras em RPCs triviais. |
 | T3 | Saldos derivados de uma view canônica de livro-razão (`ledger_entries`): saldo inicial, receitas/despesas realizadas, pernas de transferência, pagamentos de fatura, movimentos de reserva e ajustes. Nada de saldo armazenado editável. | Evita dupla contabilização e garante recálculo consistente. |
 | T4 | Valores `bigint` em centavos; divisão de parcelas com resto distribuído nas primeiras parcelas (soma exata). | Regra de negócio. |
 | T5 | "Hoje" calculado em `America/Sao_Paulo`; status "atrasado" é derivado, nunca gravado. | Regra de negócio. |
 | T6 | Exclusão sempre lógica (`deleted_at`) + `audit_events` gravado por trigger com before/after. | Histórico preservado. |
 | T7 | Testes: Vitest (lógica de domínio e UI), testes SQL contra Postgres 16 local com schema `auth` simulado (RLS, isolamento, atomicidade), Playwright para fluxos principais. | Executáveis em CI sem serviços pagos. |
 | T8 | Backup: `pg_dump` agendado via GitHub Actions, criptografado antes de armazenar como artefato privado; restauração testada em Postgres local. Frequência/retenção a confirmar na etapa 7. | Plano gratuito do Supabase não oferece backup baixável. |
+| T9 | Preferência "ocultar valores" fica no navegador (não é dado financeiro). | Não conflita com "localStorage não é fonte de verdade". |
 | T10 | Privilégios padrão revogados para `anon`/`authenticated` (tabelas e funções); cada objeto concede explicitamente. Teste SQL garante RLS + política + `owner_id` em toda tabela de `public` e nenhum acesso de `anon`. | Defesa em profundidade além do RLS. |
 | T11 | Cadastro público desabilitado no Auth (`supabase/config.toml` e painel em produção); usuária criada manualmente no painel. Login com mensagem genérica de erro. | Requisito de acesso privado. |
 | T12 | Cabeçalhos de segurança (CSP restrita, `frame-ancestors 'none'`, `noindex`) via `public/_headers`. | Hardening sem custo. |
-| T9 | Preferência "ocultar valores" fica no navegador (não é dado financeiro). | Não conflita com "localStorage não é fonte de verdade". |
 
 ## Premissas adotadas (revisáveis)
 
