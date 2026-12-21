@@ -15,7 +15,7 @@ end $$;
 -- O papel que aplica as migrations (o mesmo da conexão do Worker) precisa poder assumir
 -- authenticated. Superusuário (testes locais) já pode; no Neon, o dono recebe a permissão.
 do $$ begin
-  if not (select rolsuper from pg_roles where rolname = current_user) then
+  if not pg_has_role(current_user, 'authenticated', 'SET') then
     execute format('grant authenticated to %I', current_user);
   end if;
 end $$;

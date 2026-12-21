@@ -1,0 +1,21 @@
+{
+  // Worker conectado ao repositório pelo Cloudflare (Workers Builds), como no gerenciador.
+  // O nome precisa ser igual ao do Worker no painel.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "controlefinanceiro",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // nodejs_compat: o driver pg usa sockets TCP do Workers para falar com o Neon.
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "observability": { "enabled": true },
+  // Segredos (Settings → Variables and Secrets do Worker): DATABASE_URL e, só para o
+  // primeiro acesso, BOOTSTRAP_SECRET (pode ser apagado depois).
+}
