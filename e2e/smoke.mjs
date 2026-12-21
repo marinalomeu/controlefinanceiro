@@ -3,6 +3,7 @@
 // Pré-requisitos: e2e/stack.sh em execução e o app servido em APP_URL (build com
 // VITE_SUPABASE_URL=http://supabase.test).
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -24,7 +25,35 @@ function jwt(sub, email) {
   return `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
 }
 
+// Cabeçalhos de produção (public/_headers), aplicados às páginas do app. Única troca: o
+// backend simulado (http://supabase.test) entra no connect-src no lugar do *.supabase.co.
+const PROD_HEADERS = Object.fromEntries(
+  readFileSync(new URL('../public/_headers', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => /^\s+[\w-]+:/.test(line))
+    .map((line) => {
+      const i = line.indexOf(':');
+      return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+    }),
+);
+const CSP = PROD_HEADERS['Content-Security-Policy'].replace(
+  'connect-src',
+  'connect-src http://supabase.test',
+);
+const cspViolations = [];
+
 async function wireBackend(page) {
+  page.on('console', (msg) => {
+    if (msg.text().includes('Content Security Policy')) cspViolations.push(msg.text());
+  });
+  await page.route(`${APP_URL}/**`, async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const response = await route.fetch();
+    return route.fulfill({
+      response,
+      headers: { ...response.headers(), ...PROD_HEADERS, 'Content-Security-Policy': CSP },
+    });
+  });
   await page.route('http://supabase.test/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -516,6 +545,10 @@ try {
   await other.getByText('Nenhuma conta cadastrada').waitFor();
   assert(true, 'outra usuária não vê contas da Marina');
 
+  assert(
+    cspViolations.length === 0,
+    `app roda sob a CSP de produção sem violações${cspViolations.length ? `: ${cspViolations[0]}` : ''}`,
+  );
   console.log('E2E concluído com sucesso');
 } catch (error) {
   if (SHOTS) {
