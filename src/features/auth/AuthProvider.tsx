@@ -1,61 +1,82 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { AuthContext, type AuthState } from './AuthContext';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AuthContext, type AuthState, type AuthUser, type SignInResult } from './AuthContext';
+import { request, SESSION_EXPIRED_EVENT } from '../../lib/http';
+import { ApiError } from '../../lib/errors';
 
 interface Props {
-  client: SupabaseClient;
-  /** Chamado ao sair, para descartar dados em cache. */
+  /** Chamado ao sair (ou quando a sessão expira), para descartar dados em cache. */
   onSignOut?: () => void;
   children: ReactNode;
 }
 
-export function AuthProvider({ client, onSignOut, children }: Props) {
-  const [session, setSession] = useState<Session | null>(null);
+function failure(error: unknown, fallback: string): SignInResult {
+  if (error instanceof ApiError && error.code !== 'REDE' && !error.code.startsWith('HTTP5')) {
+    return { ok: false, message: error.message !== error.code ? error.message : fallback };
+  }
+  return { ok: false, message: 'Não foi possível entrar. Verifique sua conexão.' };
+}
+
+export function AuthProvider({ onSignOut, children }: Props) {
+  const [session, setSession] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const onSignOutRef = useRef(onSignOut);
   useEffect(() => {
     onSignOutRef.current = onSignOut;
   }, [onSignOut]);
 
+  const ended = useCallback(() => {
+    setSession(null);
+    onSignOutRef.current?.();
+  }, []);
+
   useEffect(() => {
     let active = true;
-    client.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setLoading(false);
-    });
-    const { data } = client.auth.onAuthStateChange((event, next) => {
-      if (event === 'SIGNED_OUT') onSignOutRef.current?.();
-      setSession(next);
-      setLoading(false);
-    });
+    request<{ user: AuthUser }>('/api/auth/me')
+      .then((body) => active && setSession(body.user))
+      .catch(() => active && setSession(null))
+      .finally(() => active && setLoading(false));
+    window.addEventListener(SESSION_EXPIRED_EVENT, ended);
     return () => {
       active = false;
-      data.subscription.unsubscribe();
+      window.removeEventListener(SESSION_EXPIRED_EVENT, ended);
     };
-  }, [client]);
+  }, [ended]);
 
   const value = useMemo<AuthState>(
     () => ({
       session,
       loading,
       async signIn(email, password) {
-        const { error } = await client.auth.signInWithPassword({ email, password });
-        if (!error) return { ok: true };
-        // Mensagem genérica: não revela se o e-mail existe.
-        if (error.status === 400 || error.status === 401) {
-          return { ok: false, message: 'E-mail ou senha inválidos.' };
+        try {
+          const body = await request<{ user: AuthUser }>('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          });
+          setSession(body.user);
+          return { ok: true };
+        } catch (error) {
+          // Mensagem genérica do servidor: não revela se o e-mail existe.
+          return failure(error, 'E-mail ou senha inválidos.');
         }
-        if (error.status === 429) {
-          return { ok: false, message: 'Muitas tentativas. Aguarde alguns minutos.' };
+      },
+      async setup(secret, email, password) {
+        try {
+          const body = await request<{ user: AuthUser }>('/api/auth/setup', {
+            method: 'POST',
+            body: JSON.stringify({ secret, email, password }),
+          });
+          setSession(body.user);
+          return { ok: true };
+        } catch (error) {
+          return failure(error, 'Não foi possível concluir o primeiro acesso.');
         }
-        return { ok: false, message: 'Não foi possível entrar. Verifique sua conexão.' };
       },
       async signOut() {
-        await client.auth.signOut();
+        await request('/api/auth/logout', { method: 'POST', body: '{}' }).catch(() => undefined);
+        ended();
       },
     }),
-    [client, session, loading],
+    [session, loading, ended],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

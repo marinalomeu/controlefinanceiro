@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
 import { vi } from 'vitest';
 import { AuthContext, type AuthState } from '../features/auth/AuthContext';
 import { HideValuesProvider } from '../ui/HideValuesProvider';
 
-export const fakeSession = { access_token: 'x', user: { id: 'u' } } as unknown as Session;
+export const fakeSession = { id: 'u', email: 'marina@exemplo.test' };
 
 export function renderWithProviders(
   ui: ReactNode,
@@ -17,6 +16,7 @@ export function renderWithProviders(
     session: fakeSession,
     loading: false,
     signIn: vi.fn().mockResolvedValue({ ok: true }),
+    setup: vi.fn().mockResolvedValue({ ok: true }),
     signOut: vi.fn().mockResolvedValue(undefined),
     ...auth,
   };

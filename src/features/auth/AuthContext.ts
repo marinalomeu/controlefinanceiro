@@ -1,12 +1,19 @@
 import { createContext, useContext } from 'react';
-import type { Session } from '@supabase/supabase-js';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+}
 
 export type SignInResult = { ok: true } | { ok: false; message: string };
 
 export interface AuthState {
-  session: Session | null;
+  /** Usuária logada (sessão validada pelo servidor) ou null. */
+  session: AuthUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<SignInResult>;
+  /** Primeiro acesso: cria a única usuária (exige o código de configuração) e entra. */
+  setup: (secret: string, email: string, password: string) => Promise<SignInResult>;
   signOut: () => Promise<void>;
 }
 

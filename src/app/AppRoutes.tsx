@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
+import { SetupPage } from '../features/auth/SetupPage';
 import { AccountPage } from '../features/accounts/AccountPage';
 import { CardPage } from '../features/cards/CardPage';
 import { EnvironmentPage } from '../features/environment/EnvironmentPage';
@@ -14,6 +15,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/primeiro-acesso" element={<SetupPage />} />
       <Route
         element={
           <RequireAuth>
