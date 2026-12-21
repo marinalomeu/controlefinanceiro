@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Environment } from '../lib/types';
 import { AccountsSettings } from '../features/accounts/AccountsSettings';
 import { CategoriesSettings } from '../features/categories/CategoriesSettings';
+import { CardsSettings } from '../features/cards/CardsSettings';
 
 export function SettingsPage() {
   const [environment, setEnvironment] = useState<Environment>('PF');
@@ -26,6 +27,9 @@ export function SettingsPage() {
       </div>
       <div className="card">
         <AccountsSettings environment={environment} />
+      </div>
+      <div className="card">
+        <CardsSettings environment={environment} />
       </div>
       <div className="card">
         <CategoriesSettings environment={environment} />

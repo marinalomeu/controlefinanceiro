@@ -12,6 +12,9 @@ vi.mock('../../lib/api', () => ({
   listAccounts: vi.fn(),
   listCategories: vi.fn(),
   listLedger: vi.fn(),
+  listCards: vi.fn().mockResolvedValue([]),
+  listExpenses: vi.fn().mockResolvedValue([]),
+  listInvoices: vi.fn().mockResolvedValue([]),
   getStatement: vi.fn(),
   deleteTransaction: vi.fn(),
 }));

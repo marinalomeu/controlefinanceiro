@@ -7,8 +7,10 @@ export interface EntryRequest {
   mode?: EntryMode;
   environment?: Environment;
   accountId?: string;
+  /** Abre como compra no cartão já escolhido. */
+  cardId?: string;
   /** Edição de um lançamento existente. */
-  edit?: { kind: 'transaction' | 'transfer'; id: string };
+  edit?: { kind: 'transaction' | 'transfer' | 'purchase'; id: string };
 }
 
 export const EntryContext = createContext<(request: EntryRequest) => void>(() => {});

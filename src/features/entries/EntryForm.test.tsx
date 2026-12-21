@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { vi, type Mock } from 'vitest';
 import * as api from '../../lib/api';
 import { todayInSaoPaulo } from '../../domain/dates';
-import { accountsFixture, categoriesFixture } from '../../test/fixtures';
+import { accountsFixture, cardsFixture, categoriesFixture } from '../../test/fixtures';
 import { renderWithProviders } from '../../test/render';
 import { EntryForm } from './EntryForm';
 
@@ -14,6 +14,10 @@ vi.mock('../../lib/api', () => ({
   createTransfer: vi.fn(),
   updateTransaction: vi.fn(),
   getTransaction: vi.fn(),
+  listCards: vi.fn(),
+  createPurchase: vi.fn(),
+  getPurchase: vi.fn(),
+  updatePurchase: vi.fn(),
 }));
 
 const mocked = api as unknown as Record<string, Mock>;
@@ -22,6 +26,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocked.listAccounts!.mockResolvedValue(accountsFixture);
   mocked.listCategories!.mockResolvedValue(categoriesFixture);
+  mocked.listCards!.mockResolvedValue(cardsFixture);
+  mocked.createPurchase!.mockResolvedValue(undefined);
+  mocked.updatePurchase!.mockResolvedValue(undefined);
   mocked.createRealizedTransaction!.mockResolvedValue(undefined);
   mocked.createTransfer!.mockResolvedValue(undefined);
   mocked.updateTransaction!.mockResolvedValue(undefined);
@@ -169,5 +176,53 @@ describe('lançamento rápido', () => {
       expect.objectContaining({ actual_amount: 145000, category_id: 'cat-casa' }),
     );
     expect(mocked.createRealizedTransaction).not.toHaveBeenCalled();
+  });
+
+  it('crédito cria compra parcelada no cartão, sem conta', async () => {
+    renderWithProviders(<EntryForm request={{ environment: 'PF' }} onDone={vi.fn()} />);
+    await userEvent.type(await screen.findByLabelText('Valor (R$)'), '100');
+    await userEvent.type(screen.getByLabelText('Descrição'), 'Geladeira');
+    await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'cat-casa');
+    await userEvent.click(screen.getByRole('button', { name: 'Crédito' }));
+    expect(screen.queryByLabelText('Conta')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Cartão')).toHaveValue('card-pf');
+    await userEvent.selectOptions(screen.getByLabelText('Parcelas'), '3');
+    expect(screen.getByText(/1x de R\$\s33,34 \+ 2x de R\$\s33,33/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Lançar' }));
+    expect(mocked.createPurchase).toHaveBeenCalledWith(
+      expect.objectContaining({
+        card_id: 'card-pf',
+        category_id: 'cat-casa',
+        amount: 10000,
+        installments: 3,
+        purchase_date: todayInSaoPaulo(),
+      }),
+    );
+    expect(mocked.createRealizedTransaction).not.toHaveBeenCalled();
+  });
+
+  it('edição de compra no cartão não permite trocar para despesa de conta', async () => {
+    mocked.getPurchase!.mockResolvedValue({
+      id: 'p1',
+      environment: 'PF',
+      card_id: 'card-pf',
+      category_id: 'cat-luz',
+      description: 'Ventilador',
+      purchase_date: '2026-12-01',
+      amount: 30000,
+      installments: 2,
+      deleted_at: null,
+    });
+    renderWithProviders(
+      <EntryForm request={{ edit: { kind: 'purchase', id: 'p1' } }} onDone={vi.fn()} />,
+    );
+    expect(await screen.findByLabelText('Valor (R$)')).toHaveValue('300,00');
+    expect(screen.queryByRole('button', { name: 'Pix' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Parcelas')).toHaveValue('2');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(mocked.updatePurchase).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ amount: 30000, installments: 2, card_id: 'card-pf' }),
+    );
   });
 });

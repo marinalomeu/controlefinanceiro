@@ -8,6 +8,9 @@ vi.mock('../../lib/api', () => ({
   listAccounts: vi.fn().mockResolvedValue([]),
   listCategories: vi.fn().mockResolvedValue([]),
   listLedger: vi.fn().mockResolvedValue([]),
+  listCards: vi.fn().mockResolvedValue([]),
+  listExpenses: vi.fn().mockResolvedValue([]),
+  listInvoices: vi.fn().mockResolvedValue([]),
 }));
 
 describe('rotas protegidas', () => {

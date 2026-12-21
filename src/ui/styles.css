@@ -663,3 +663,75 @@ fieldset.field legend {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
 }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.warn-text {
+  color: var(--state-warn);
+  margin: 0;
+}
+
+.invoice-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.invoice summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.invoice summary::-webkit-details-marker {
+  display: none;
+}
+
+.invoice[open] summary {
+  margin-bottom: var(--space-3);
+}
+
+.invoice-title {
+  font-weight: 700;
+}
+
+.invoice-total {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.invoice-footer {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-top: var(--space-3);
+}
+
+.invoice-footer p {
+  margin: 0;
+}
+
+.status-badge.aberta {
+  background: #e8f0fe;
+  color: #1f4fa8;
+}
+
+.status-badge.fechada {
+  background: #fff4e0;
+  color: #8a5a00;
+}
+
+.status-badge.vencida {
+  background: #fde8e8;
+  color: var(--state-danger);
+}
+
+.status-badge.paga {
+  background: #e6f4ea;
+  color: var(--state-ok);
+}

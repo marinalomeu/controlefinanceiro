@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { formatAmountInput, parseBRL } from '../../domain/money';
+import { formatAmountInput, formatBRL, parseBRL, splitCents } from '../../domain/money';
 import { todayInSaoPaulo } from '../../domain/dates';
 import * as api from '../../lib/api';
 import { toUserMessage } from '../../lib/errors';
-import { useAccounts, useCategories, useFinanceMutation } from '../../lib/queries';
+import { useAccounts, useCards, useCategories, useFinanceMutation } from '../../lib/queries';
 import {
   PAYMENT_METHOD_LABEL,
   TAX_STATUS_LABEL,
@@ -16,8 +16,8 @@ import { categoryOptions } from '../categories/categoryOptions';
 import type { EntryMode, EntryRequest } from './EntryContext';
 import { Field } from '../../ui/Field';
 
-// Crédito entra com o cartão (etapa 3).
-const ACCOUNT_METHODS: PaymentMethod[] = ['pix', 'debito', 'outros'];
+const METHODS: PaymentMethod[] = ['pix', 'debito', 'credito', 'outros'];
+const MAX_INSTALLMENTS = 48;
 const MODE_LABEL: Record<EntryMode, string> = {
   despesa: 'Despesa',
   receita: 'Receita',
@@ -35,11 +35,14 @@ interface FormState {
   destinationId: string;
   date: string;
   taxStatus: InvoiceTaxStatus;
+  cardId: string;
+  installments: string;
 }
 
 export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: () => void }) {
   const accounts = useAccounts();
   const categories = useCategories();
+  const cards = useCards();
   const editing = request.edit;
   const [id] = useState(() => editing?.id ?? crypto.randomUUID());
   const [form, setForm] = useState<FormState>({
@@ -48,11 +51,13 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
     amount: '',
     description: '',
     categoryId: '',
-    method: 'pix',
+    method: request.cardId ? 'credito' : 'pix',
     accountId: request.accountId ?? '',
     destinationId: '',
     date: todayInSaoPaulo(),
     taxStatus: 'pendente',
+    cardId: request.cardId ?? '',
+    installments: '1',
   });
   const [loadingEdit, setLoadingEdit] = useState(Boolean(editing));
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +82,21 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
             accountId: t.account_id,
             date: t.actual_date ?? f.date,
             taxStatus: t.invoice_tax_status ?? 'pendente',
+          }));
+        } else if (editing.kind === 'purchase') {
+          const p = await api.getPurchase(editing.id);
+          if (!active) return;
+          setForm((f) => ({
+            ...f,
+            mode: 'despesa',
+            environment: p.environment,
+            amount: formatAmountInput(p.amount),
+            description: p.description,
+            categoryId: p.category_id,
+            method: 'credito',
+            cardId: p.card_id,
+            installments: String(p.installments),
+            date: p.purchase_date,
           }));
         } else {
           const t = await api.getTransfer(editing.id);
@@ -118,6 +138,19 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
       return;
     }
     const isExpense = f.mode === 'despesa';
+    if (isExpense && f.method === 'credito') {
+      const purchase = {
+        card_id: f.cardId,
+        category_id: f.categoryId,
+        description: f.description.trim(),
+        purchase_date: f.date,
+        amount,
+        installments: Number(f.installments),
+      };
+      if (editing) await api.updatePurchase(id, purchase);
+      else await api.createPurchase({ id, ...purchase });
+      return;
+    }
     const input = {
       account_id: f.accountId,
       category_id: isExpense ? f.categoryId : null,
@@ -133,7 +166,9 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
     else await api.createRealizedTransaction({ id, kind: f.mode, ...input });
   });
 
-  if (accounts.isPending || categories.isPending || loadingEdit) return <Loading />;
+  if (accounts.isPending || categories.isPending || cards.isPending || loadingEdit)
+    return <Loading />;
+  if (cards.isError) return <ErrorState error={cards.error} onRetry={cards.refetch} />;
   if (accounts.isError) return <ErrorState error={accounts.error} onRetry={accounts.refetch} />;
   if (categories.isError)
     return <ErrorState error={categories.error} onRetry={categories.refetch} />;
@@ -144,19 +179,38 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
   const envAccounts = activeAccounts.filter((a) => a.environment === form.environment);
   const catOptions = categoryOptions(categories.data, form.environment);
   const isTransfer = form.mode === 'transferencia';
+  const isCredit = form.mode === 'despesa' && form.method === 'credito';
+  const envCards = cards.data.filter(
+    (c) => c.environment === form.environment && (!c.archived_at || c.id === form.cardId),
+  );
+  // Na edição, despesa de conta e compra no cartão não se convertem uma na outra.
+  const methods = !editing
+    ? METHODS
+    : editing.kind === 'purchase'
+      ? (['credito'] as PaymentMethod[])
+      : METHODS.filter((m) => m !== 'credito');
   const accountChoices = isTransfer ? activeAccounts : envAccounts;
   // Com uma única conta no ambiente, ela já vem escolhida.
-  const effective: FormState =
-    !form.accountId && !isTransfer && envAccounts.length === 1
-      ? { ...form, accountId: envAccounts[0]!.id }
-      : form;
+  let effective: FormState = form;
+  if (!form.accountId && !isTransfer && envAccounts.length === 1) {
+    effective = { ...effective, accountId: envAccounts[0]!.id };
+  }
+  if (!form.cardId && isCredit && envCards.length === 1) {
+    effective = { ...effective, cardId: envCards[0]!.id };
+  }
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
   function validate(form: FormState): string | null {
     const amount = parseBRL(form.amount);
     if (amount === null || amount <= 0) return 'Informe um valor válido (ex.: 1.234,56).';
-    if (!form.accountId) return 'Escolha a conta.';
+    const credit = form.mode === 'despesa' && form.method === 'credito';
+    if (credit) {
+      const n = Number(form.installments);
+      if (!form.cardId) return 'Escolha o cartão.';
+      if (!Number.isInteger(n) || n < 1 || n > MAX_INSTALLMENTS) return 'Parcelas inválidas.';
+      if (n > amount) return 'Valor menor que o número de parcelas.';
+    } else if (!form.accountId) return 'Escolha a conta.';
     if (form.date > todayInSaoPaulo()) return 'A data não pode ser futura.';
     if (isTransfer) {
       if (!form.destinationId) return 'Escolha a conta de destino.';
@@ -268,7 +322,7 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
           <fieldset className="field">
             <legend>Forma de pagamento</legend>
             <div className="segmented small">
-              {ACCOUNT_METHODS.map((m) => (
+              {methods.map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -284,22 +338,62 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
         </>
       )}
 
-      <Field label={isTransfer ? 'De' : 'Conta'}>
-        {(id) => (
-          <select
-            id={id}
-            value={effective.accountId}
-            onChange={(e) => set('accountId', e.target.value)}
-          >
-            <option value="">Selecione…</option>
-            {accountChoices.map((a) => (
-              <option key={a.id} value={a.id}>
-                {isTransfer ? `${a.environment} · ${a.name}` : a.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      {isCredit ? (
+        <>
+          <Field label="Cartão">
+            {(id) => (
+              <select
+                id={id}
+                value={effective.cardId}
+                onChange={(e) => set('cardId', e.target.value)}
+              >
+                <option value="">Selecione…</option>
+                {envCards.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Parcelas">
+            {(id) => (
+              <select
+                id={id}
+                value={form.installments}
+                onChange={(e) => set('installments', e.target.value)}
+              >
+                {Array.from({ length: MAX_INSTALLMENTS }, (_, i) => String(i + 1)).map((n) => (
+                  <option key={n} value={n}>
+                    {n === '1' ? 'À vista' : `${n}x`}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <InstallmentPreview amount={form.amount} installments={Number(form.installments)} />
+          {envCards.length === 0 && (
+            <p className="muted">Cadastre um cartão {form.environment} em Configurações.</p>
+          )}
+        </>
+      ) : (
+        <Field label={isTransfer ? 'De' : 'Conta'}>
+          {(id) => (
+            <select
+              id={id}
+              value={effective.accountId}
+              onChange={(e) => set('accountId', e.target.value)}
+            >
+              <option value="">Selecione…</option>
+              {accountChoices.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {isTransfer ? `${a.environment} · ${a.name}` : a.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
 
       {isTransfer && (
         <>
@@ -352,7 +446,7 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
         </Field>
       )}
 
-      <Field label="Data">
+      <Field label={isCredit ? 'Data da compra' : 'Data'}>
         {(id) => (
           <input
             id={id}
@@ -364,7 +458,7 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
         )}
       </Field>
 
-      {accountChoices.length === 0 && (
+      {!isCredit && accountChoices.length === 0 && (
         <p className="muted">Cadastre uma conta em Configurações para lançar.</p>
       )}
       {error && (
@@ -381,5 +475,21 @@ export function EntryForm({ request, onDone }: { request: EntryRequest; onDone: 
         </button>
       </div>
     </form>
+  );
+}
+
+function InstallmentPreview({ amount, installments }: { amount: string; installments: number }) {
+  const cents = parseBRL(amount);
+  if (cents === null || cents <= 0 || installments < 2 || installments > cents) return null;
+  const parts = splitCents(cents, installments);
+  const first = parts[0]!;
+  const rest = parts[parts.length - 1]!;
+  return (
+    <p className="muted small" aria-live="polite">
+      {first === rest
+        ? `${installments}x de ${formatBRL(first)}`
+        : `1x de ${formatBRL(first)} + ${installments - 1}x de ${formatBRL(rest)}`}
+      . A compra entra inteira na categoria deste mês; as parcelas vão para as faturas.
+    </p>
   );
 }

@@ -43,6 +43,7 @@ export function AccountPage() {
     if (e.source === 'transferencia_entrada')
       return `De ${names.get(e.counterpart_account_id ?? '') ?? ''}`;
     if (e.source === 'ajuste') return 'Ajuste de saldo';
+    if (e.source === 'pagamento_fatura') return 'Pagamento de fatura (desfaça pela tela do cartão)';
     return categoryLabel(categories.data ?? [], e.category_id);
   }
 
@@ -166,7 +167,7 @@ export function AccountPage() {
                         saldo <Money value={e.running_balance} />
                       </span>
                     </span>
-                    {e.source !== 'saldo_inicial' && (
+                    {e.source !== 'saldo_inicial' && e.source !== 'pagamento_fatura' && (
                       <span className="row-actions">
                         {e.source !== 'ajuste' && (
                           <button
