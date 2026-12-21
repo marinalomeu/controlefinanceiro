@@ -17,6 +17,9 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 | T9 | Preferência "ocultar valores" fica no navegador (não é dado financeiro). | Não conflita com "localStorage não é fonte de verdade". |
 | T10 | Privilégios padrão revogados para `anon`/`authenticated` (tabelas e funções); cada objeto concede explicitamente. Teste SQL garante RLS + política + `owner_id` em toda tabela de `public` e nenhum acesso de `anon`. | Defesa em profundidade além do RLS. |
 | T11 | Cadastro público desabilitado no Auth (`supabase/config.toml` e painel em produção); usuária criada manualmente no painel. Login com mensagem genérica de erro. | Requisito de acesso privado. |
+| T13 | Ids gerados no cliente (UUID) para inserções: um reenvio após falha de rede reutiliza o mesmo id e não duplica o lançamento. | Idempotência sem tabela extra. |
+| T14 | Teste ponta a ponta (`e2e/`) roda o app real contra PostgREST + Postgres com as migrations; o Auth é simulado com JWT de teste. Roda na CI. | Valida consultas, RLS e fluxos sem depender de serviço externo. |
+| T15 | Campos de formulário usam rótulo associado por id (componente `Field`). | Leitores de tela anunciam só o rótulo. |
 | T12 | Cabeçalhos de segurança (CSP restrita, `frame-ancestors 'none'`, `noindex`) via `public/_headers`. | Hardening sem custo. |
 
 ## Premissas adotadas (revisáveis)
@@ -30,6 +33,10 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P7. Fatura fechada e não paga ainda aceita lançamentos atrasados; o pagamento deve ser igual ao total no momento do pagamento. Após pago, a fatura é travada.
 - P8. Compras com parcela em fatura já paga não podem ser editadas/excluídas na V1 (estorno/crédito no cartão fora do escopo).
 - P9. Alterar fechamento/vencimento do cartão vale apenas para faturas ainda não geradas.
+- P11. Saldo pode ficar negativo (ex.: cheque especial); o sistema não bloqueia, apenas mostra.
+- P12. Movimento realizado não pode ter data futura nem anterior à data do saldo inicial da conta; futuro é planejamento (etapa 4).
+- P13. Conta e categoria arquivadas continuam no histórico e nos saldos, mas não recebem novos lançamentos. O ambiente (PF/PJ) de conta e categoria não muda após criada.
+- P14. Ajuste de saldo não é editável: exclui-se e registra-se outro (ambos auditados).
 - P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
 
 ## Pendências que afetam cálculos (aguardando a usuária)
