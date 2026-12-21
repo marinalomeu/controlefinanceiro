@@ -1,57 +1,41 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
 import { vi } from 'vitest';
-import { AuthContext, type AuthState } from './AuthContext';
 import { AppRoutes } from '../../app/AppRoutes';
+import { renderWithProviders } from '../../test/render';
 
-function renderApp(auth: Partial<AuthState>, path = '/') {
-  const value: AuthState = {
-    session: null,
-    loading: false,
-    signIn: vi.fn().mockResolvedValue({ ok: true }),
-    signOut: vi.fn().mockResolvedValue(undefined),
-    ...auth,
-  };
-  render(
-    <AuthContext.Provider value={value}>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
-    </AuthContext.Provider>,
-  );
-  return value;
-}
-
-const fakeSession = { access_token: 'x', user: { id: 'u' } } as unknown as Session;
+vi.mock('../../lib/api', () => ({
+  listAccounts: vi.fn().mockResolvedValue([]),
+  listCategories: vi.fn().mockResolvedValue([]),
+  listLedger: vi.fn().mockResolvedValue([]),
+}));
 
 describe('rotas protegidas', () => {
   it('redireciona visitante não autenticado para o login', () => {
-    renderApp({}, '/pj');
+    renderWithProviders(<AppRoutes />, { path: '/pj', auth: { session: null } });
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.queryByText('Pessoa Jurídica')).not.toBeInTheDocument();
   });
 
   it('não oferece cadastro público', () => {
-    renderApp({}, '/login');
+    renderWithProviders(<AppRoutes />, { path: '/login', auth: { session: null } });
     expect(screen.queryByText(/cadastr|criar conta/i)).not.toBeInTheDocument();
   });
 
   it('mostra carregamento enquanto a sessão é verificada', () => {
-    renderApp({ loading: true }, '/pf');
+    renderWithProviders(<AppRoutes />, { path: '/pf', auth: { session: null, loading: true } });
     expect(screen.getByRole('status')).toHaveTextContent('Carregando');
   });
 
-  it('permite acesso autenticado e navegação PF/PJ/Consolidado', async () => {
-    renderApp({ session: fakeSession }, '/');
-    expect(screen.getByRole('heading', { name: 'Pessoa Física' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Consolidado' }));
-    expect(screen.getByRole('heading', { name: 'Consolidado' })).toBeInTheDocument();
+  it('permite acesso autenticado e navegação PF/PJ', async () => {
+    renderWithProviders(<AppRoutes />, { path: '/' });
+    expect(await screen.findByRole('heading', { name: 'Pessoa Física' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'PJ' }));
+    expect(await screen.findByRole('heading', { name: 'Pessoa Jurídica' })).toBeInTheDocument();
   });
 
   it('sair chama signOut', async () => {
-    const auth = renderApp({ session: fakeSession }, '/pf');
+    const { auth } = renderWithProviders(<AppRoutes />, { path: '/pf' });
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
     expect(auth.signOut).toHaveBeenCalled();
   });
@@ -60,7 +44,7 @@ describe('rotas protegidas', () => {
 describe('login', () => {
   it('envia credenciais e exibe erro genérico', async () => {
     const signIn = vi.fn().mockResolvedValue({ ok: false, message: 'E-mail ou senha inválidos.' });
-    renderApp({ signIn }, '/login');
+    renderWithProviders(<AppRoutes />, { path: '/login', auth: { session: null, signIn } });
     await userEvent.type(screen.getByLabelText('E-mail'), ' marina@exemplo.test ');
     await userEvent.type(screen.getByLabelText('Senha'), 'segredo-ficticio');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));

@@ -1,21 +1,28 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { supabase } from './lib/supabase';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { AppRoutes } from './app/AppRoutes';
 import './ui/styles.css';
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true } },
+});
 
 const root = createRoot(document.getElementById('root')!);
 
 root.render(
   <StrictMode>
     {supabase ? (
-      <AuthProvider client={supabase}>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider client={supabase} onSignOut={() => queryClient.clear()}>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthProvider>
+      </QueryClientProvider>
     ) : (
       <main className="auth-page">
         <div className="card auth-card" role="alert">

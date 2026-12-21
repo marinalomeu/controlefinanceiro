@@ -1,16 +1,21 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { AuthContext, type AuthState } from './AuthContext';
 
-export function AuthProvider({
-  client,
-  children,
-}: {
+interface Props {
   client: SupabaseClient;
+  /** Chamado ao sair, para descartar dados em cache. */
+  onSignOut?: () => void;
   children: ReactNode;
-}) {
+}
+
+export function AuthProvider({ client, onSignOut, children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const onSignOutRef = useRef(onSignOut);
+  useEffect(() => {
+    onSignOutRef.current = onSignOut;
+  }, [onSignOut]);
 
   useEffect(() => {
     let active = true;
@@ -19,7 +24,8 @@ export function AuthProvider({
       setSession(data.session);
       setLoading(false);
     });
-    const { data } = client.auth.onAuthStateChange((_event, next) => {
+    const { data } = client.auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_OUT') onSignOutRef.current?.();
       setSession(next);
       setLoading(false);
     });

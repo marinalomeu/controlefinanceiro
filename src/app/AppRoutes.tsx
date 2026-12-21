@@ -1,8 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
+import { AccountPage } from '../features/accounts/AccountPage';
+import { EnvironmentPage } from '../features/environment/EnvironmentPage';
 import { AppLayout } from './AppLayout';
 import { PlaceholderPage } from './PlaceholderPage';
+import { SettingsPage } from './SettingsPage';
 
 export function AppRoutes() {
   return (
@@ -16,9 +19,11 @@ export function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="/pf" replace />} />
-        <Route path="pf" element={<PlaceholderPage title="Pessoa Física" />} />
-        <Route path="pj" element={<PlaceholderPage title="Pessoa Jurídica" />} />
+        <Route path="pf" element={<EnvironmentPage key="PF" environment="PF" />} />
+        <Route path="pj" element={<EnvironmentPage key="PJ" environment="PJ" />} />
         <Route path="consolidado" element={<PlaceholderPage title="Consolidado" />} />
+        <Route path="conta/:id" element={<AccountPage />} />
+        <Route path="configuracoes" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
