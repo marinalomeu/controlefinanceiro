@@ -1,0 +1,38 @@
+# Decisões e pendências
+
+Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisitos acordados (PRD, regras, critérios) continuam sendo a fonte de verdade; itens marcados como **premissa** podem ser revistos pela usuária.
+
+## Decisões técnicas (adotadas)
+
+| # | Decisão | Motivo |
+|---|---------|--------|
+| T1 | Stack da proposta mantida: React + TypeScript + Vite (SPA), Supabase (Postgres + Auth), Cloudflare Pages, GitHub Actions. | Atende ao escopo com custo recorrente zero nos planos gratuitos; nenhuma alternativa se justifica. |
+| T2 | Toda escrita financeira passa por funções SQL (`security invoker`, transacionais) chamadas via RPC; o navegador não escreve diretamente nas tabelas de movimento. | Atomicidade, validação central e auditoria garantida. |
+| T3 | Saldos derivados de uma view canônica de livro-razão (`ledger_entries`): saldo inicial, receitas/despesas realizadas, pernas de transferência, pagamentos de fatura, movimentos de reserva e ajustes. Nada de saldo armazenado editável. | Evita dupla contabilização e garante recálculo consistente. |
+| T4 | Valores `bigint` em centavos; divisão de parcelas com resto distribuído nas primeiras parcelas (soma exata). | Regra de negócio. |
+| T5 | "Hoje" calculado em `America/Sao_Paulo`; status "atrasado" é derivado, nunca gravado. | Regra de negócio. |
+| T6 | Exclusão sempre lógica (`deleted_at`) + `audit_events` gravado por trigger com before/after. | Histórico preservado. |
+| T7 | Testes: Vitest (lógica de domínio e UI), testes SQL contra Postgres 16 local com schema `auth` simulado (RLS, isolamento, atomicidade), Playwright para fluxos principais. | Executáveis em CI sem serviços pagos. |
+| T8 | Backup: `pg_dump` agendado via GitHub Actions, criptografado antes de armazenar como artefato privado; restauração testada em Postgres local. Frequência/retenção a confirmar na etapa 7. | Plano gratuito do Supabase não oferece backup baixável. |
+| T9 | Preferência "ocultar valores" fica no navegador (não é dado financeiro). | Não conflita com "localStorage não é fonte de verdade". |
+
+## Premissas adotadas (revisáveis)
+
+- P1. Limite mensal definido na categoria principal e consome também os gastos das subcategorias. Não acumula saldo entre meses.
+- P2. Transferências próprias são registradas apenas como realizadas na V1 (sem transferência planejada/recorrente).
+- P3. Forma de pagamento "crédito" no lançamento rápido cria uma compra no cartão (não uma despesa de conta).
+- P4. Previsões/recorrências podem ter forma "crédito": ao confirmar, geram a compra no cartão.
+- P5. A projeção de saldo inclui as faturas em aberto pelo vencimento (debitadas da conta padrão de pagamento), além das receitas/despesas previstas.
+- P6. Dia de fechamento/vencimento inexistente no mês (ex.: 31 em fevereiro) usa o último dia do mês.
+- P7. Fatura fechada e não paga ainda aceita lançamentos atrasados; o pagamento deve ser igual ao total no momento do pagamento. Após pago, a fatura é travada.
+- P8. Compras com parcela em fatura já paga não podem ser editadas/excluídas na V1 (estorno/crédito no cartão fora do escopo).
+- P9. Alterar fechamento/vencimento do cartão vale apenas para faturas ainda não geradas.
+- P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
+
+## Pendências que afetam cálculos (aguardando a usuária)
+
+- Q1. O cartão de crédito pertence ao ambiente PF ou PJ?
+- Q2. Competência das compras no cartão (para categorias e limites): mês de vencimento da fatura de cada parcela, ou mês da compra (1ª parcela) + meses seguintes?
+- Q3. Compra realizada no dia do fechamento: entra na fatura que fecha ou na seguinte?
+- Q4. Compra lançada depois que a fatura de destino já foi paga: vai para a próxima fatura em aberto (preservando a data da compra) ou é bloqueada?
+- Q5 (etapa 7). Frequência e retenção dos backups.

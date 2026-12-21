@@ -11,5 +11,7 @@ Sistema pessoal privado de controle e planejamento financeiro PF/PJ.
 - [Critérios de aceite](ACCEPTANCE_CRITERIA.md)
 - [Instruções Claude](CLAUDE.md)
 - [Handover](HANDOVER.md)
+- [Plano de implementação](IMPLEMENTATION_PLAN.md)
+- [Decisões e pendências](DECISIONS.md)
 
 Status: especificação inicial concluída; implementação e infraestrutura ainda não iniciadas.
