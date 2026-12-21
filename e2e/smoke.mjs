@@ -321,6 +321,75 @@ try {
   );
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pf-planejamento.png`, fullPage: true });
 
+  // Reservas: guardar 100 e rendimento 0,50 na Inter PF; total só muda com o rendimento.
+  await page.getByRole('link', { name: /Inter PF/ }).click();
+  const reserves = page.getByRole('region', { name: 'Reservas' });
+  await reserves.waitFor();
+  async function reserve(kind, value) {
+    await reserves.getByRole('button', { name: kind, exact: true }).click();
+    const d = page.getByRole('dialog');
+    await d.getByLabel('Valor (R$)', { exact: true }).fill(value);
+    await d.getByRole('button', { name: 'Salvar' }).click();
+    return d;
+  }
+  await (await reserve('Guardar', '100')).waitFor({ state: 'detached' });
+  await (await reserve('Rendimento', '0,50')).waitFor({ state: 'detached' });
+  await page.getByText('Rendimento da reserva (gerencie em Reservas)').waitFor();
+  const balances = (await page.locator('dl.balance-cards').innerText()).replace(/\s+/g, ' ');
+  assert(
+    balances.includes('Disponível R$ 140,10') &&
+      balances.includes('Reservado R$ 100,50') &&
+      balances.includes('Total R$ 240,60'),
+    'guardar não muda o total; rendimento aumenta reservado e total',
+  );
+  const tooMuch = await reserve('Guardar', '1000');
+  await tooMuch.getByText('Valor maior que o saldo disponível da conta').waitFor();
+  await tooMuch.getByRole('button', { name: 'Cancelar' }).click();
+  assert(
+    (await cardText(page, 'pf', 'Inter PF')).includes('R$ 140,10'),
+    'card mostra só o disponível',
+  );
+  const withReserve = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  assert(
+    withReserve.includes('Projeção fim do mês R$ 140,10') &&
+      withReserve.includes('Receitas recebidas R$ 0,00'),
+    'projeção parte do disponível; rendimento não é receita',
+  );
+
+  // Meta virtual 7500 com aporte 500 → faltam 7000, sem mexer no banco; desejo vira meta.
+  await page.goto(`${APP_URL}/metas`);
+  await page.getByRole('button', { name: 'Nova meta' }).click();
+  const goalDialog = page.getByRole('dialog');
+  await goalDialog.getByLabel('Nome da meta', { exact: true }).fill('Viagem fictícia');
+  await goalDialog.getByLabel('Valor-alvo (R$)', { exact: true }).fill('7.500,00');
+  await goalDialog.getByRole('button', { name: 'Salvar meta' }).click();
+  await goalDialog.waitFor({ state: 'detached' });
+  const goalCard = page.locator('li.goal-card', { hasText: 'Viagem fictícia' });
+  await goalCard.getByRole('button', { name: 'Aportar' }).click();
+  const aporte = page.getByRole('dialog');
+  await aporte.getByLabel('Valor (R$)', { exact: true }).fill('500');
+  await aporte.getByRole('button', { name: 'Salvar' }).click();
+  await aporte.waitFor({ state: 'detached' });
+  await goalCard.getByText('Faltam R$ 7.000,00').waitFor();
+  await page.getByRole('button', { name: 'Novo desejo' }).click();
+  const wish = page.getByRole('dialog');
+  await wish.getByLabel('Desejo', { exact: true }).fill('Bicicleta fictícia');
+  await wish.getByLabel('Valor aproximado (opcional)', { exact: true }).fill('3000');
+  await wish.getByRole('button', { name: 'Salvar desejo' }).click();
+  await wish.waitFor({ state: 'detached' });
+  await page
+    .locator('li', { hasText: 'Bicicleta fictícia' })
+    .getByRole('button', { name: 'Virar meta' })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar meta' }).click();
+  await page.getByRole('heading', { name: 'Bicicleta fictícia' }).waitFor();
+  await page.getByText('Virou meta').waitFor();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/metas-desktop.png`, fullPage: true });
+  assert(
+    (await cardText(page, 'pf', 'Inter PF')).includes('R$ 140,10'),
+    'meta virtual e desejo não alteram o banco',
+  );
+
   // Regras valem no banco mesmo contornando a interface (chamada direta à API).
   const token = jwt(USERS['marina@exemplo.test'], 'marina@exemplo.test');
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };

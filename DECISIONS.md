@@ -45,6 +45,10 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P20. Projeção do mês = saldo atual + previstos pendentes até o fim do mês (inclusive atrasados) − faturas não pagas com vencimento até o fim do mês. Mês passado mostra o saldo realizado no fim do mês. Projeção é por ambiente (faturas não têm conta definida antes do pagamento).
 - P21. Limite: consumo realizado (conta + cartão na data da compra) contra o limite vigente; previsões pendentes aparecem à parte. Arquivar a categoria mantém o histórico.
 - P22. Indicador de limite: abaixo de 80% "dentro do limite", de 80% a 100% "atenção", acima de 100% "excedido". Novo limite vale por padrão "deste mês em diante"; "só neste mês" também disponível. Fatura sem compras não aparece como pendência.
+- P23. Rendimento manual de reserva aumenta reservado e total da conta, aparece no extrato e na lista do mês ("Rendimentos de reserva"), mas não conta como receita do mês. Meta sem conta também aceita rendimento (só progresso).
+- P24. Meta vinculada a uma conta: os aportes/retiradas são reservas reais daquela conta (o progresso é parte do reservado, nunca somado de novo). A conta da meta é definida na criação e não muda. Meta sem conta é virtual e não aceita conta no movimento.
+- P25. Retirada direta da conta só usa a reserva livre (fora de metas); dinheiro de meta sai pela meta. Meta com valor guardado não pode ser excluída (retirar antes ou arquivar). Meta arquivada não recebe aportes.
+- P26. Saldo do resumo e projeção do mês partem do disponível (total − reservado). Validação de "guardar ≤ disponível" usa o disponível atual; movimentos de reserva não podem ter data futura. Tipo, conta e meta de um movimento não mudam (exclua e registre outro); valor, data e motivo são editáveis.
 - P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
 
 ## Decisões da usuária (21/12/2026)
