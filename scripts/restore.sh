@@ -34,6 +34,10 @@ if [[ "$target_schema" < "$backup_schema" ]]; then
   exit 1
 fi
 
+# pg_dump 17+ grava "SET transaction_timeout" (só de sessão, 0 = desligado), que servidores
+# anteriores ao 17 não reconhecem: a linha é descartada para restaurar em qualquer versão.
+sed -i '/^SET transaction_timeout = /d' "$work/dados.sql"
+
 # replica: triggers e chaves estrangeiras não disparam durante a carga (ordem livre, sem
 # auditoria duplicada); os dados já foram validados quando gravados na origem.
 "${PSQL[@]}" --single-transaction \
