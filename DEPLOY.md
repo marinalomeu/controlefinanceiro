@@ -58,6 +58,9 @@ Depois, em Actions → **Migrations em produção** → *Run workflow*, digite `
 4. Tudo sai do mesmo Worker:
    - o app (pasta `dist/`, com os cabeçalhos de `public/_headers`: CSP, anti-iframe e noindex);
    - a API em `/api/*`.
+5. Versão do Node: o arquivo `.node-version` fixa o Node usado no build do Cloudflare (e no CI).
+   O wrangler do projeto exige Node 22.19 ou mais novo; o padrão do Cloudflare é mais antigo e
+   faz o passo de deploy falhar logo após o build.
 
 ## 4. Primeiro acesso
 
