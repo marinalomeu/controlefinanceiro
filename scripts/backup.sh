@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup lógico dos dados (todas as tabelas de public + usuárias do Auth), criptografado.
+# Backup lógico dos dados (todas as tabelas de public + usuárias do login), criptografado.
 # O schema não entra: ele está versionado nas migrations e é recriado por db-migrate.sh.
 #
 # Uso: DATABASE_URL=postgres://... BACKUP_PASSPHRASE=... scripts/backup.sh DIR_SAIDA
@@ -16,11 +16,11 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 
-# Tabelas: todas de public + auth.users/auth.identities (se existirem: no Supabase, sim).
+# Tabelas: todas de public + auth.users (login; sessões e tentativas são descartáveis).
 mapfile -t tables < <("${PSQL[@]}" -c "
   select format('%I.%I', schemaname, tablename) from pg_tables
   where schemaname = 'public'
-     or (schemaname = 'auth' and tablename in ('users', 'identities'))
+     or (schemaname = 'auth' and tablename = 'users')
   order by schemaname, tablename")
 args=()
 for t in "${tables[@]}"; do args+=(--table="$t"); done
@@ -33,7 +33,7 @@ pg_dump "$DATABASE_URL" --data-only --no-owner --no-privileges --format=plain \
 # Manifesto para conferir a restauração: linhas por tabela e versão do schema.
 {
   echo "gerado_em=$stamp"
-  echo "schema=$("${PSQL[@]}" -c "select coalesce(max(version), 'desconhecida') from supabase_migrations.schema_migrations" 2>/dev/null || echo desconhecida)"
+  echo "schema=$("${PSQL[@]}" -c "select coalesce(max(version), 'desconhecida') from app_migrations.schema_migrations" 2>/dev/null || echo desconhecida)"
   for t in "${tables[@]}"; do
     echo "linhas $t=$("${PSQL[@]}" -c "select count(*) from $t")"
   done

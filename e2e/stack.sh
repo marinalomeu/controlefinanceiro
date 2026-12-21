@@ -12,7 +12,6 @@ PSQL=(psql -X -q -v ON_ERROR_STOP=1 --no-psqlrc)
 
 PGDATABASE=postgres "${PSQL[@]}" -c "drop database if exists \"$DB\" with (force)" -c "create database \"$DB\""
 export PGDATABASE="$DB"
-"${PSQL[@]}" -f supabase/tests/support/supabase_stub.sql
 bash scripts/db-migrate.sh >/dev/null
 "${PSQL[@]}" <<'SQL'
 do $$ begin

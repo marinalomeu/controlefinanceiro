@@ -27,7 +27,7 @@ end $$;
 
 -- Cria usuária de teste (dados fictícios).
 create function tests.create_user(id uuid, email text) returns uuid
-language sql as $$ insert into auth.users (id, email) values (id, email) returning id $$;
+language sql as $$ insert into auth.users (id, email, password_hash) values (id, email, 'sem-senha-teste') returning id $$;
 
 -- Assume a identidade de uma usuária autenticada na transação corrente.
 create function tests.login_as(id uuid) returns void language plpgsql as $$

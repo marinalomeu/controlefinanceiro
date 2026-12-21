@@ -18,7 +18,7 @@ gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "$file"
 mapfile -t tables < <("${PSQL[@]}" -At -c "
   select format('%I.%I', schemaname, tablename) from pg_tables
   where schemaname = 'public'
-     or (schemaname = 'auth' and tablename in ('users', 'identities'))")
+     or (schemaname = 'auth' and tablename = 'users')")
 for t in "${tables[@]}"; do
   if [[ "$("${PSQL[@]}" -At -c "select exists (select 1 from $t)")" == "t" ]]; then
     echo "Destino já tem dados em $t. Restaure num banco novo, só com as migrations." >&2
@@ -28,7 +28,7 @@ done
 
 # O schema do destino precisa ser o do backup ou mais novo (migrations só acrescentam).
 backup_schema="$(sed -n 's/^schema=//p' "$work/manifesto.txt")"
-target_schema="$("${PSQL[@]}" -At -c "select coalesce(max(version), '') from supabase_migrations.schema_migrations")"
+target_schema="$("${PSQL[@]}" -At -c "select coalesce(max(version), '') from app_migrations.schema_migrations")"
 if [[ "$target_schema" < "$backup_schema" ]]; then
   echo "Schema do destino ($target_schema) é anterior ao do backup ($backup_schema). Rode db-migrate.sh." >&2
   exit 1

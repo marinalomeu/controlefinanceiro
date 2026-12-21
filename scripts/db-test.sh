@@ -12,12 +12,11 @@ PSQL=(psql -X -q -v ON_ERROR_STOP=1 --no-psqlrc)
 "${PSQL[@]}" -c "create database \"$DB\""
 export PGDATABASE="$DB"
 
-"${PSQL[@]}" -f supabase/tests/support/supabase_stub.sql
 bash scripts/db-migrate.sh
-"${PSQL[@]}" -f supabase/tests/support/helpers.sql
+"${PSQL[@]}" -f db/tests/support/helpers.sql
 
 failed=0
-for f in supabase/tests/*.test.sql; do
+for f in db/tests/*.test.sql; do
   if "${PSQL[@]}" -f "$f" >/dev/null 2>"/tmp/db-test-$$.err"; then
     echo "ok   $f"
   else
