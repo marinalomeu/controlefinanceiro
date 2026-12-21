@@ -19,12 +19,13 @@ Status: etapas 1 a 6 implementadas e testadas; etapa 7 preparada (segurança, ba
 
 ## Desenvolvimento
 
-Requisitos: Node 22+ e, para os testes de banco, Postgres 16 acessível via variáveis `PG*`.
+Requisitos: Node 22+ e, para os testes de banco/API/E2E, Postgres (16 ou 17) acessível via variáveis `PG*`.
 
 ```bash
 npm install
-cp .env.example .env.local   # preencher com o projeto Supabase
-npm run dev
+npm run build
+# app + API locais (workerd), apontando para um Postgres com as migrations aplicadas:
+npx wrangler dev --var DATABASE_URL:postgresql://... --var BOOTSTRAP_SECRET:codigo-local
 ```
 
 Verificações (as mesmas da CI):
@@ -32,13 +33,15 @@ Verificações (as mesmas da CI):
 ```bash
 npm run lint && npm run typecheck && npm test && npm run build
 PGHOST=localhost PGUSER=postgres PGPASSWORD=... npm run test:db
-POSTGREST_BIN=/caminho/postgrest PGHOST=... npm run test:e2e   # ponta a ponta
+PGHOST=localhost PGUSER=postgres PGPASSWORD=... npm run test:worker   # API do Worker
+PGHOST=localhost PGUSER=postgres PGPASSWORD=... npm run test:e2e      # ponta a ponta
 PGHOST=localhost PGUSER=postgres PGPASSWORD=... npm run test:backup   # backup + restauração
 ```
 
-- `supabase/migrations/`: schema versionado, aplicado em ordem por `scripts/db-migrate.sh`.
+- `db/migrations/`: schema versionado, aplicado em ordem por `scripts/db-migrate.sh`.
+- `worker/`: Cloudflare Worker: login próprio (`auth.ts`), operações de dados (`ops.ts`) e entrega do app.
 - `scripts/backup.sh` / `scripts/restore.sh`: backup criptografado e restauração conferida (ver DEPLOY.md).
-- `supabase/tests/`: testes SQL (RLS, isolamento, auditoria), executados contra um banco descartável com um stub mínimo do Supabase (`supabase/tests/support/`).
-- `e2e/`: teste ponta a ponta (app + PostgREST + Postgres, Auth simulado).
+- `db/tests/`: testes SQL (RLS, isolamento, auditoria), executados contra um banco descartável.
+- `e2e/`: teste ponta a ponta (Worker real via `wrangler dev` + Postgres + navegador).
 - `src/domain/`: regras puras (centavos, datas) com testes unitários.
-- `public/_headers` e `public/_redirects`: cabeçalhos de segurança e fallback de SPA para o Cloudflare Pages.
+- `public/_headers`: cabeçalhos de segurança (CSP etc.) aplicados pelo Worker às páginas.

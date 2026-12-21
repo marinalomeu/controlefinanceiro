@@ -5,8 +5,9 @@ Segue o ROADMAP; cada etapa termina com lint, typecheck, testes e build verdes, 
 ## Estrutura do repositório
 
 ```
-supabase/migrations/   SQL versionado (schema, RLS, funções, views)
-supabase/tests/        testes SQL (RLS, isolamento, atomicidade, saldos)
+db/migrations/         SQL versionado (schema, RLS, funções, views)
+worker/                Cloudflare Worker: API /api e login próprio
+db/tests/              testes SQL (RLS, isolamento, atomicidade, saldos)
 src/domain/            regras puras em TS (centavos, parcelas, ciclos de fatura, recorrência)
 src/features/<módulo>/ telas, hooks e chamadas RPC por módulo
 src/ui/                design system (tokens, componentes acessíveis)
@@ -22,11 +23,11 @@ e2e/                   Playwright
 4. **Planejamento** *(concluída)* — previsões únicas e recorrentes (fixa/estimada, com/sem fim), ocorrências com chave única, confirmação preservando previsão, edição "só esta"/"esta e futuras", cancelamento, projeção, checklist de pendências/atrasos, checklist fiscal PJ, limites por mês com vigência e indicadores 80/100%.
 5. **Reservas e metas** *(concluída)* — movimentos de reserva (guardar, retirar, rendimento manual), metas com aportes/retiradas e vínculo opcional à conta, desejos convertíveis em meta.
 6. **Dashboards e UX** *(concluída)* — dashboard mensal PF/PJ, consolidado somente leitura, seletor de mês (inclusive futuro), ocultar valores global, refinamento visual e mobile.
-7. **Produção** — E2E, revisão de segurança, backup criptografado + teste de restauração, provisionamento do Supabase e Cloudflare Pages (contas gratuitas criadas/autorizadas pela usuária), deploy.
+7. **Produção** — E2E, revisão de segurança, backup criptografado + teste de restauração, provisionamento do Neon e do Cloudflare Worker (D6) (contas gratuitas criadas/autorizadas pela usuária), deploy.
 
 ## Infraestrutura (custo zero, a validar ao provisionar)
 
-- Supabase Free: limites de banco e pausa do projeto após inatividade; sem backup baixável → backup próprio via GitHub Actions.
+- Neon Free: 1 GB por projeto e hibernação após inatividade (acorda no primeiro acesso); backup próprio via GitHub Actions.
 - Cloudflare Pages Free: hospedagem estática com HTTPS.
 - GitHub Actions: minutos gratuitos para repositório privado são suficientes para CI e backup.
 - Desenvolvimento e testes rodam sem nenhum serviço externo (Postgres local).

@@ -6,20 +6,21 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| T1 | Stack da proposta mantida: React + TypeScript + Vite (SPA), Supabase (Postgres + Auth), Cloudflare Pages, GitHub Actions. | Atende ao escopo com custo recorrente zero nos planos gratuitos; nenhuma alternativa se justifica. |
+| T1 | Stack: React + TypeScript + Vite (SPA), Postgres no Neon, Cloudflare Worker (app + API `/api`), GitHub Actions. Substituiu Supabase + Cloudflare Pages a pedido da Marina (D6). | Mesma stack do gerenciador de projetos, contas já existentes, custo recorrente zero. |
 | T2 | Movimentos de linha única (receita, despesa, transferência, ajuste) são gravados direto na tabela, com RLS, grants por coluna, constraints e triggers de validação no mesmo commit; operações compostas (pagamento de fatura, confirmação de previsão, aporte em meta etc.) usam funções SQL transacionais. Exclusão física não é concedida ao cliente. | Atomicidade e validação no banco, sem duplicar regras em RPCs triviais. |
 | T3 | Saldos derivados de uma view canônica de livro-razão (`ledger_entries`): saldo inicial, receitas/despesas realizadas, pernas de transferência, pagamentos de fatura, movimentos de reserva e ajustes. Nada de saldo armazenado editável. | Evita dupla contabilização e garante recálculo consistente. |
 | T4 | Valores `bigint` em centavos; divisão de parcelas com resto distribuído nas primeiras parcelas (soma exata). | Regra de negócio. |
 | T5 | "Hoje" calculado em `America/Sao_Paulo`; status "atrasado" é derivado, nunca gravado. | Regra de negócio. |
 | T6 | Exclusão sempre lógica (`deleted_at`) + `audit_events` gravado por trigger com before/after. | Histórico preservado. |
-| T7 | Testes: Vitest (lógica de domínio e UI), testes SQL contra Postgres 16 local com schema `auth` simulado (RLS, isolamento, atomicidade), Playwright para fluxos principais. | Executáveis em CI sem serviços pagos. |
-| T8 | Backup: `pg_dump` dos dados (public + usuárias do Auth) agendado via GitHub Actions, criptografado com AES-256 (gpg) antes de sair do runner e guardado como artefato privado; restauração numa transação, em banco novo com as migrations, conferida pelo manifesto. Demonstrado a cada push na CI. Frequência/retenção: ver Q5. | Plano gratuito do Supabase não oferece backup baixável. |
+| T7 | Testes: Vitest (lógica de domínio e UI), testes SQL contra Postgres local (16/17) com as mesmas migrations de produção, inclusive com dono sem superusuário como no Neon; testes de integração da API do Worker contra Postgres real (RLS, isolamento, atomicidade), Playwright para fluxos principais. | Executáveis em CI sem serviços pagos. |
+| T8 | Backup: `pg_dump` dos dados (public + `auth.users`) agendado via GitHub Actions, criptografado com AES-256 (gpg) antes de sair do runner e guardado como artefato privado; restauração numa transação, em banco novo com as migrations, conferida pelo manifesto. Demonstrado a cada push na CI. Frequência/retenção: ver Q5. | Backup baixável, criptografado e independente do provedor do banco. |
 | T9 | Preferência "ocultar valores" fica no navegador (não é dado financeiro). | Não conflita com "localStorage não é fonte de verdade". |
 | T10 | Privilégios padrão revogados para `anon`/`authenticated` (tabelas e funções); cada objeto concede explicitamente. Teste SQL garante RLS + política + `owner_id` em toda tabela de `public` e nenhum acesso de `anon`. | Defesa em profundidade além do RLS. |
-| T11 | Cadastro público desabilitado no Auth (`supabase/config.toml` e painel em produção); usuária criada manualmente no painel. Login com mensagem genérica de erro. | Requisito de acesso privado. |
+| T11 | Login próprio no Worker (como no gerenciador): senha com hash PBKDF2-SHA256, sessão opaca (só o hash do token no banco) em cookie HttpOnly/Secure/SameSite=Strict, 14 dias, limite de 5 tentativas por e-mail e 20 por IP em 15 min, mensagem genérica. Sem cadastro: a única usuária é criada no "primeiro acesso", protegido por `BOOTSTRAP_SECRET` e desligado depois. | Requisito de acesso privado, sem serviço de Auth externo. |
 | T13 | Ids gerados no cliente (UUID) para inserções: um reenvio após falha de rede reutiliza o mesmo id e não duplica o lançamento. | Idempotência sem tabela extra. |
-| T14 | Teste ponta a ponta (`e2e/`) roda o app real contra PostgREST + Postgres com as migrations; o Auth é simulado com JWT de teste. Roda na CI. | Valida consultas, RLS e fluxos sem depender de serviço externo. |
+| T14 | Teste ponta a ponta (`e2e/`) roda o Worker real (`wrangler dev`, runtime workerd) + Postgres com as migrations, com login real, primeiro acesso e a CSP servida de fato. Roda na CI. | Valida consultas, RLS e fluxos sem depender de serviço externo. |
 | T15 | Campos de formulário usam rótulo associado por id (componente `Field`). | Leitores de tela anunciam só o rótulo. |
+| T16 | A API do Worker executa cada operação numa transação com `role = authenticated` e `auth.uid()` = usuária da sessão: RLS, grants por coluna e triggers valem como antes. Entrada validada com zod (objetos estritos: campo fora da lista, como `owner_id`, é recusado); SQL fixo com parâmetros; escrita só com `Content-Type: application/json` e da mesma origem. Inserções idempotentes por `on conflict (id) do nothing`. | Navegador não fala com o banco; segurança continua no banco. |
 | T12 | Cabeçalhos de segurança (CSP restrita, `frame-ancestors 'none'`, `noindex`) via `public/_headers`. | Hardening sem custo. |
 
 ## Premissas adotadas (revisáveis)
@@ -60,7 +61,8 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - D2. Categoria/limite: a compra no cartão conta integralmente no mês da compra, não por parcela. Caixa sai no pagamento da fatura.
 - D3. Compra no dia do fechamento entra na fatura seguinte.
 - D4. A fatura de uma compra é sempre definida pela data da compra, mesmo que a fatura já tenha sido paga; o pagamento pode ter valor ajustado e compras faltantes são lançadas depois na mesma fatura.
-- D5. Backup diário (03:17 de Brasília), guardado por 90 dias como artefato privado do GitHub (confirmado em 21/12/2026). Publicação autorizada na conta Supabase pessoal da Marina (não na conta ligada ao gerenciador de projetos).
+- D5. Backup diário (03:17 de Brasília), guardado por 90 dias como artefato privado do GitHub (confirmado em 21/12/2026). Publicação autorizada (inicialmente na conta Supabase pessoal da Marina; substituído por D6).
+- D6. Trocar o Supabase pelo Neon e usar a mesma stack Cloudflare do gerenciador de projetos (Worker com API e login próprio), num projeto Neon e num Worker separados dos do gerenciador (confirmado em 21/12/2026).
 
 ## Pendências que afetam cálculos (aguardando a usuária)
 
