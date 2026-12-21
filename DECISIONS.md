@@ -27,7 +27,7 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P1. Limite mensal definido na categoria principal e consome também os gastos das subcategorias. Não acumula saldo entre meses.
 - P2. Transferências próprias são registradas apenas como realizadas na V1 (sem transferência planejada/recorrente).
 - P3. Forma de pagamento "crédito" no lançamento rápido cria uma compra no cartão (não uma despesa de conta).
-- P4. Previsões/recorrências podem ter forma "crédito": ao confirmar, geram a compra no cartão.
+- P4. (Revista) Previsões e recorrências são de conta (Pix, débito, outros e receitas). Gastos recorrentes no cartão são lançados como compra quando ocorrem; a projeção considera faturas não pagas. Evita dupla contagem entre previsão e fatura.
 - P5. A projeção de saldo inclui as faturas em aberto pelo vencimento (debitadas da conta padrão de pagamento), além das receitas/despesas previstas.
 - P6. Dia de fechamento/vencimento inexistente no mês (ex.: 31 em fevereiro) usa o último dia do mês.
 - P7. Pagamento de fatura é integral e único por fatura, mas registra o valor efetivamente pago (pode diferir do total calculado); a tela mostra a diferença entre compras e valor pago. Pagamento pode ser editado ou desfeito (auditado).
@@ -39,6 +39,11 @@ Registro de decisões técnicas, premissas adotadas e dúvidas abertas. Requisit
 - P12. Movimento realizado não pode ter data futura nem anterior à data do saldo inicial da conta; futuro é planejamento (etapa 4).
 - P13. Conta e categoria arquivadas continuam no histórico e nos saldos, mas não recebem novos lançamentos. O ambiente (PF/PJ) de conta e categoria não muda após criada.
 - P14. Ajuste de saldo não é editável: exclui-se e registra-se outro (ambos auditados).
+- P17. Recorrência mensal ou anual, calculada sempre a partir da data inicial (dia 31 vira o último dia em meses curtos, sem deriva). Ocorrências são geradas sob demanda até o mês consultado (máx. 5 anos à frente) e uma ocorrência excluída não volta.
+- P18. "Esta e futuras" encerra a regra na véspera da ocorrência e cria uma nova regra; previstas futuras da regra antiga são removidas, realizadas/canceladas ficam. Regras não são editadas diretamente.
+- P19. Confirmar grava valor/data reais e preserva a previsão; dá para desfazer a confirmação e cancelar/reativar uma ocorrência.
+- P20. Projeção do mês = saldo atual + previstos pendentes até o fim do mês (inclusive atrasados) − faturas não pagas com vencimento até o fim do mês. Mês passado mostra o saldo realizado no fim do mês. Projeção é por ambiente (faturas não têm conta definida antes do pagamento).
+- P21. Limite: consumo realizado (conta + cartão na data da compra) contra o limite vigente; previsões pendentes aparecem à parte. Arquivar a categoria mantém o histórico.
 - P10. Valor movido para reserva não pode exceder o disponível; retirada não pode exceder o reservado da conta/meta.
 
 ## Decisões da usuária (21/12/2026)
