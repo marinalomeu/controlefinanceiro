@@ -87,13 +87,36 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
             Disponível hoje: <Money value={available} />
           </p>
         </div>
-        <button
-          type="button"
-          className="button primary"
-          onClick={() => openEntry({ environment, mode: 'despesa' })}
-        >
-          Novo lançamento
-        </button>
+        <div className="header-actions">
+          <div className="period-nav">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Mês anterior"
+              onClick={() => setPeriod((p) => shiftPeriod(p, -1))}
+            >
+              ‹
+            </button>
+            <span aria-live="polite" className="period-label">
+              {formatPeriod(period)}
+            </span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Próximo mês"
+              onClick={() => setPeriod((p) => shiftPeriod(p, 1))}
+            >
+              ›
+            </button>
+          </div>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => openEntry({ environment, mode: 'despesa' })}
+          >
+            Novo lançamento
+          </button>
+        </div>
       </div>
 
       {envAccounts.length === 0 ? (
@@ -132,6 +155,13 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
         </section>
       )}
 
+      <section className="card" aria-labelledby="resumo-title">
+        <div className="section-header">
+          <h2 id="resumo-title">Resumo do mês</h2>
+        </div>
+        <MonthOverviewPanel environment={environment} month={period.from} monthEnd={period.to} />
+      </section>
+
       <div className="planning-grid">
         <PendingPanel
           environment={environment}
@@ -144,28 +174,9 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
       <section className="card" aria-labelledby="mov-title">
         <div className="section-header">
           <h2 id="mov-title">Movimentações</h2>
-          <div className="period-nav">
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Mês anterior"
-              onClick={() => setPeriod((p) => shiftPeriod(p, -1))}
-            >
-              ‹
-            </button>
-            <span aria-live="polite">{formatPeriod(period)}</span>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Próximo mês"
-              onClick={() => setPeriod((p) => shiftPeriod(p, 1))}
-            >
-              ›
-            </button>
-          </div>
+          <span className="muted">{formatPeriod(period)}</span>
         </div>
 
-        <MonthOverviewPanel environment={environment} month={period.from} monthEnd={period.to} />
         {loadingMonth ? (
           <Loading />
         ) : monthError ? (

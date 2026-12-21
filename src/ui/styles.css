@@ -154,7 +154,7 @@ h1 {
   margin-right: auto;
 }
 
-.env-nav {
+.main-nav {
   display: flex;
   gap: var(--space-1);
   background: var(--surface-muted);
@@ -162,18 +162,39 @@ h1 {
   padding: var(--space-1);
 }
 
-.env-link {
-  padding: var(--space-2) var(--space-4);
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-radius: 999px;
   text-decoration: none;
   color: var(--text-muted);
   font-weight: 600;
+  min-height: 40px;
 }
 
-.env-link.active {
+.nav-link.active {
   background: var(--surface);
   color: var(--primary);
   box-shadow: 0 1px 2px rgb(31 29 43 / 8%);
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hidden-value {
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .nav-link .nav-icon {
+    display: none;
+  }
 }
 
 .app-main {
@@ -192,7 +213,7 @@ h1 {
     padding: var(--space-3);
   }
   .brand {
-    width: 100%;
+    font-size: 0.95rem;
   }
   .app-main {
     padding: var(--space-3);
@@ -913,4 +934,177 @@ label.radio {
 
 .archived-goals {
   margin-bottom: var(--space-4);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-table th,
+.summary-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.summary-table th[scope='row'] {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.summary-table thead th {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.summary-table .total-row th,
+.summary-table .total-row td {
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 0;
+}
+
+.consolidated-totals {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.highlight-card dd {
+  color: var(--primary);
+}
+
+.bank-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* Celular: navegação principal vira barra inferior fixa. */
+@media (max-width: 600px) {
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+  .app-header {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+  .header-tools {
+    gap: var(--space-1);
+  }
+  .header-tools .tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .main-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 7;
+    border-radius: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
+    justify-content: space-around;
+    gap: 0;
+  }
+  .nav-link {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-1) 0;
+    font-size: 0.7rem;
+    border-radius: 10px;
+    min-height: 52px;
+    justify-content: center;
+  }
+  .nav-link .nav-icon {
+    display: block;
+  }
+  .nav-link.active {
+    box-shadow: none;
+    background: var(--surface-muted);
+  }
+  .app-main {
+    padding-bottom: 96px;
+  }
+  .fab {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    right: var(--space-4);
+  }
+}
+
+.tool-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 40px;
+}
+
+.tool-link .nav-icon {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .tool-link .nav-icon {
+    display: block;
+  }
+  .tool-link {
+    min-width: 40px;
+    justify-content: center;
+  }
+}
+
+/* Itens de grid não crescem além da tela (tabelas rolam dentro do card). */
+.page > *,
+.planning-grid > * {
+  min-width: 0;
+}
+
+.row-actions {
+  align-items: center;
+}
+
+.consolidated-totals {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+@media (max-width: 600px) {
+  .planned-row .entry-main {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  .summary-table th,
+  .summary-table td {
+    padding: var(--space-2);
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: var(--space-4);
+  }
+  .summary-table th,
+  .summary-table td {
+    padding: 6px 4px;
+    font-size: 0.8rem;
+  }
+  .summary-table th[scope='row'] {
+    white-space: normal;
+  }
 }
