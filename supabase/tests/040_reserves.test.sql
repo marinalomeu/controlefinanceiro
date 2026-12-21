@@ -121,6 +121,11 @@ select tests.assert(
     = row(149999::bigint, 555001::bigint, 705000::bigint)
   and (select saved_amount from public.goal_progress where goal_id = '90000000-0000-0000-0000-000000000002') = 100000,
   'aporte em meta vinculada reserva na conta uma única vez');
+-- Reserva livre da conta é 455001; os 100000 da meta não podem sair por retirada direta.
+select tests.assert_fails(
+  $$insert into public.reserve_movements (account_id, kind, amount, movement_date)
+    values ('a0000000-0000-0000-0000-0000000000a1', 'retirar', 455002, '2026-12-01')$$,
+  'retirada direta não consome dinheiro da meta', 'P0001');
 select tests.assert_fails(
   $$insert into public.reserve_movements (goal_id, account_id, kind, amount, movement_date)
     values ('90000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-0000000000a2', 'guardar', 100, '2026-12-01')$$,

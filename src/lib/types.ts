@@ -13,7 +13,8 @@ export type LedgerSource =
   | 'transferencia_saida'
   | 'transferencia_entrada'
   | 'ajuste'
-  | 'pagamento_fatura';
+  | 'pagamento_fatura'
+  | 'rendimento';
 export type InvoiceStatus = 'aberta' | 'fechada' | 'vencida' | 'paga';
 
 export interface Account {
@@ -224,3 +225,42 @@ export const STATUS_LABEL: Record<TransactionStatus | 'atrasado', string> = {
   realizado: 'Realizado',
   cancelado: 'Cancelado',
 };
+
+export type ReserveKind = 'guardar' | 'retirar' | 'rendimento';
+
+export const RESERVE_KIND_LABEL: Record<ReserveKind, string> = {
+  guardar: 'Guardar',
+  retirar: 'Retirar',
+  rendimento: 'Rendimento',
+};
+
+export interface ReserveMovement {
+  id: string;
+  environment: Environment;
+  account_id: string | null;
+  goal_id: string | null;
+  kind: ReserveKind;
+  amount: Cents;
+  movement_date: IsoDate;
+  reason: string | null;
+}
+
+export interface GoalProgress {
+  goal_id: string;
+  environment: Environment;
+  title: string;
+  target_amount: Cents;
+  account_id: string | null;
+  archived_at: string | null;
+  saved_amount: Cents;
+  remaining_amount: Cents;
+}
+
+export interface Wish {
+  id: string;
+  environment: Environment;
+  title: string;
+  target_amount: Cents | null;
+  notes: string | null;
+  converted_goal_id: string | null;
+}

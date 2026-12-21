@@ -4,6 +4,10 @@ import { AppError } from './errors';
 import type { Cents } from '../domain/money';
 import type { IsoDate } from '../domain/dates';
 import type {
+  GoalProgress,
+  ReserveKind,
+  ReserveMovement,
+  Wish,
   CategoryMonthStatus,
   MonthOverview,
   RecurrenceFrequency,
@@ -582,6 +586,143 @@ export async function setCategoryBudget(params: {
       p_month: params.month,
       p_amount: params.amount,
       p_scope: params.scope,
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Reservas, metas e desejos
+// ---------------------------------------------------------------------------
+const RESERVE_COLUMNS = 'id, environment, account_id, goal_id, kind, amount, movement_date, reason';
+
+export async function listReserveMovements(
+  filter: { accountId: string } | { goalId: string },
+): Promise<ReserveMovement[]> {
+  const query = db().from('reserve_movements').select(RESERVE_COLUMNS).is('deleted_at', null);
+  const filtered =
+    'accountId' in filter
+      ? query.eq('account_id', filter.accountId)
+      : query.eq('goal_id', filter.goalId);
+  return check<ReserveMovement[]>(
+    await filtered.order('movement_date', { ascending: false }).order('created_at', {
+      ascending: false,
+    }),
+  );
+}
+
+export interface ReserveMovementInput {
+  id: string;
+  account_id: string | null;
+  goal_id: string | null;
+  kind: ReserveKind;
+  amount: Cents;
+  movement_date: IsoDate;
+  reason: string | null;
+}
+
+export async function createReserveMovement(input: ReserveMovementInput): Promise<void> {
+  checkInsert(await db().from('reserve_movements').insert(input));
+}
+
+export async function updateReserveMovement(
+  id: string,
+  patch: { amount: Cents; movement_date: IsoDate; reason: string | null },
+): Promise<void> {
+  check(await db().from('reserve_movements').update(patch).eq('id', id));
+}
+
+export async function deleteReserveMovement(id: string): Promise<void> {
+  check(
+    await db()
+      .from('reserve_movements')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id),
+  );
+}
+
+export async function listGoals(environment: Environment): Promise<GoalProgress[]> {
+  return check<GoalProgress[]>(
+    await db()
+      .from('goal_progress')
+      .select(
+        'goal_id, environment, title, target_amount, account_id, archived_at, saved_amount, remaining_amount',
+      )
+      .eq('environment', environment)
+      .order('created_at'),
+  );
+}
+
+export interface GoalInput {
+  id: string;
+  environment: Environment;
+  title: string;
+  target_amount: Cents;
+  account_id: string | null;
+}
+
+export async function createGoal(input: GoalInput): Promise<void> {
+  checkInsert(await db().from('goals').insert(input));
+}
+
+export async function updateGoal(
+  id: string,
+  patch: { title?: string; target_amount?: Cents; archived_at?: string | null },
+): Promise<void> {
+  check(await db().from('goals').update(patch).eq('id', id));
+}
+
+export async function deleteGoal(id: string): Promise<void> {
+  check(await db().from('goals').update({ deleted_at: new Date().toISOString() }).eq('id', id));
+}
+
+export async function listWishes(environment: Environment): Promise<Wish[]> {
+  return check<Wish[]>(
+    await db()
+      .from('wishes')
+      .select('id, environment, title, target_amount, notes, converted_goal_id')
+      .eq('environment', environment)
+      .is('deleted_at', null)
+      .order('created_at'),
+  );
+}
+
+export interface WishInput {
+  id: string;
+  environment: Environment;
+  title: string;
+  target_amount: Cents | null;
+  notes: string | null;
+}
+
+export async function createWish(input: WishInput): Promise<void> {
+  checkInsert(await db().from('wishes').insert(input));
+}
+
+export async function updateWish(
+  id: string,
+  patch: { title: string; target_amount: Cents | null; notes: string | null },
+): Promise<void> {
+  check(await db().from('wishes').update(patch).eq('id', id));
+}
+
+export async function deleteWish(id: string): Promise<void> {
+  check(await db().from('wishes').update({ deleted_at: new Date().toISOString() }).eq('id', id));
+}
+
+export async function convertWishToGoal(params: {
+  wishId: string;
+  goalId: string;
+  title: string;
+  target: Cents;
+  accountId: string | null;
+}): Promise<void> {
+  check(
+    await db().rpc('convert_wish_to_goal', {
+      p_wish_id: params.wishId,
+      p_goal_id: params.goalId,
+      p_title: params.title,
+      p_target: params.target,
+      p_account_id: params.accountId,
     }),
   );
 }

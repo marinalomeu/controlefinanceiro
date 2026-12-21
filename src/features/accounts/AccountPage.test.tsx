@@ -29,6 +29,9 @@ vi.mock('../../lib/api', () => ({
   }),
   getCategoryStatus: vi.fn().mockResolvedValue([]),
   getStatement: vi.fn(),
+  listGoals: vi.fn().mockResolvedValue([]),
+  listReserveMovements: vi.fn().mockResolvedValue([]),
+  createReserveMovement: vi.fn().mockResolvedValue(undefined),
   deleteTransaction: vi.fn(),
 }));
 
@@ -86,4 +89,28 @@ it('detalhe da conta mostra disponível, reservado e total; exclusão pede confi
   expect(mocked.deleteTransaction).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }));
   expect(mocked.deleteTransaction).toHaveBeenCalledWith('t1');
+});
+
+it('guardar na reserva da conta envia o movimento com a conta', async () => {
+  const user = userEvent.setup();
+  renderWithProviders(
+    <Routes>
+      <Route path="/conta/:id" element={<AccountPage />} />
+    </Routes>,
+    { path: '/conta/acc-pf' },
+  );
+  const section = await screen.findByRole('region', { name: 'Reservas' });
+  await user.click(within(section).getByRole('button', { name: 'Guardar' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveTextContent('Disponível: R$ 2.000,00');
+  await user.type(within(dialog).getByLabelText('Valor (R$)'), '300,00');
+  await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+  expect(mocked.createReserveMovement).toHaveBeenCalledWith(
+    expect.objectContaining({
+      account_id: 'acc-pf',
+      goal_id: null,
+      kind: 'guardar',
+      amount: 30000,
+    }),
+  );
 });

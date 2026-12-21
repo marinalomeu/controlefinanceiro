@@ -59,6 +59,7 @@ const ORDER = [
   'outros',
   'faturas',
   'transferencias',
+  'rendimentos',
   'ajustes',
 ];
 
@@ -71,6 +72,7 @@ function groupKey(e: MonthItem): { key: string; label: string } {
   if (e.source === 'transferencia_entrada' || e.source === 'transferencia_saida') {
     return { key: 'transferencias', label: 'Transferências' };
   }
+  if (e.source === 'rendimento') return { key: 'rendimentos', label: 'Rendimentos de reserva' };
   return { key: 'ajustes', label: 'Ajustes de saldo' };
 }
 

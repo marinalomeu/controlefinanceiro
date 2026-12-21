@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, Loading } from '../../ui/states';
 import { categoryLabel } from '../categories/categoryOptions';
 import { useOpenEntry } from '../entries/EntryContext';
 import { Field } from '../../ui/Field';
+import { AccountReserves } from '../reserves/AccountReserves';
 
 const PERIOD_LABEL: Record<PeriodKind, string> = { dia: 'Dia', semana: 'Semana', mes: 'Mês' };
 
@@ -44,6 +45,7 @@ export function AccountPage() {
       return `De ${names.get(e.counterpart_account_id ?? '') ?? ''}`;
     if (e.source === 'ajuste') return 'Ajuste de saldo';
     if (e.source === 'pagamento_fatura') return 'Pagamento de fatura (desfaça pela tela do cartão)';
+    if (e.source === 'rendimento') return 'Rendimento da reserva (gerencie em Reservas)';
     return categoryLabel(categories.data ?? [], e.category_id);
   }
 
@@ -167,39 +169,41 @@ export function AccountPage() {
                         saldo <Money value={e.running_balance} />
                       </span>
                     </span>
-                    {e.source !== 'saldo_inicial' && e.source !== 'pagamento_fatura' && (
-                      <span className="row-actions">
-                        {e.source !== 'ajuste' && (
+                    {e.source !== 'saldo_inicial' &&
+                      e.source !== 'pagamento_fatura' &&
+                      e.source !== 'rendimento' && (
+                        <span className="row-actions">
+                          {e.source !== 'ajuste' && (
+                            <button
+                              type="button"
+                              className="link-button"
+                              onClick={() =>
+                                openEntry({
+                                  edit: {
+                                    kind:
+                                      e.source === 'receita' || e.source === 'despesa'
+                                        ? 'transaction'
+                                        : 'transfer',
+                                    id: e.source_id,
+                                  },
+                                })
+                              }
+                            >
+                              Editar
+                            </button>
+                          )}
                           <button
                             type="button"
-                            className="link-button"
-                            onClick={() =>
-                              openEntry({
-                                edit: {
-                                  kind:
-                                    e.source === 'receita' || e.source === 'despesa'
-                                      ? 'transaction'
-                                      : 'transfer',
-                                  id: e.source_id,
-                                },
-                              })
-                            }
+                            className="link-button danger"
+                            onClick={() => {
+                              remove.reset();
+                              setDeleting(e);
+                            }}
                           >
-                            Editar
+                            Excluir
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          className="link-button danger"
-                          onClick={() => {
-                            remove.reset();
-                            setDeleting(e);
-                          }}
-                        >
-                          Excluir
-                        </button>
-                      </span>
-                    )}
+                        </span>
+                      )}
                   </li>
                 ))}
               </ul>
@@ -215,6 +219,8 @@ export function AccountPage() {
           </>
         )}
       </section>
+
+      <AccountReserves account={account} />
 
       {adjusting && <AdjustmentDialog accountId={account.id} onClose={() => setAdjusting(false)} />}
       {deleting && (

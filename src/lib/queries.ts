@@ -85,3 +85,15 @@ export const useCategoryStatus = (environment: Environment, month: IsoDate) =>
     queryKey: ['category-status', environment, month],
     queryFn: () => api.getCategoryStatus(environment, month),
   });
+
+export const useReserveMovements = (filter: { accountId: string } | { goalId: string }) =>
+  useQuery({
+    queryKey: ['reserves', filter],
+    queryFn: () => api.listReserveMovements(filter),
+  });
+
+export const useGoals = (environment: Environment) =>
+  useQuery({ queryKey: ['goals', environment], queryFn: () => api.listGoals(environment) });
+
+export const useWishes = (environment: Environment) =>
+  useQuery({ queryKey: ['wishes', environment], queryFn: () => api.listWishes(environment) });

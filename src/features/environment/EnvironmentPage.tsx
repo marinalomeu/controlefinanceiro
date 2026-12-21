@@ -193,7 +193,11 @@ export function EnvironmentPage({ environment }: { environment: Environment }) {
                         type="button"
                         className="entry-row"
                         onClick={() => editEntry(e)}
-                        disabled={e.source === 'ajuste' || e.source === 'pagamento_fatura'}
+                        disabled={
+                          e.source === 'ajuste' ||
+                          e.source === 'pagamento_fatura' ||
+                          e.source === 'rendimento'
+                        }
                       >
                         <span className="entry-date">{formatDateBR(e.entry_date).slice(0, 5)}</span>
                         <span className="entry-main">

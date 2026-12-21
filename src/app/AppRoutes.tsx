@@ -4,6 +4,7 @@ import { RequireAuth } from '../features/auth/RequireAuth';
 import { AccountPage } from '../features/accounts/AccountPage';
 import { CardPage } from '../features/cards/CardPage';
 import { EnvironmentPage } from '../features/environment/EnvironmentPage';
+import { GoalsPage } from '../features/goals/GoalsPage';
 import { PlanningPage } from '../features/planning/PlanningPage';
 import { AppLayout } from './AppLayout';
 import { PlaceholderPage } from './PlaceholderPage';
@@ -25,6 +26,7 @@ export function AppRoutes() {
         <Route path="pj" element={<EnvironmentPage key="PJ" environment="PJ" />} />
         <Route path="consolidado" element={<PlaceholderPage title="Consolidado" />} />
         <Route path="planejamento" element={<PlanningPage />} />
+        <Route path="metas" element={<GoalsPage />} />
         <Route path="conta/:id" element={<AccountPage />} />
         <Route path="cartao/:id" element={<CardPage />} />
         <Route path="configuracoes" element={<SettingsPage />} />

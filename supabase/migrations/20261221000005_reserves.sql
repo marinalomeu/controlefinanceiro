@@ -209,6 +209,14 @@ begin
     if b.reserved_balance < 0 then
       raise exception 'Retirada maior que o valor reservado na conta' using errcode = 'P0001';
     end if;
+    -- A parte reservada fora de metas também não fica negativa: retirar direto da conta não
+    -- pode consumir o dinheiro de uma meta (o progresso dela deixaria de existir no banco).
+    if new.goal_id is null and (
+      select coalesce(sum(r.amount), 0) from public.reserve_entries r
+      where r.account_id = new.account_id and r.goal_id is null) < 0 then
+      raise exception 'Retirada maior que a reserva livre da conta; retire pela meta'
+        using errcode = 'P0001';
+    end if;
     if effect_new > effect_old and b.available_balance < 0 then
       raise exception 'Valor maior que o saldo disponível da conta' using errcode = 'P0001';
     end if;
