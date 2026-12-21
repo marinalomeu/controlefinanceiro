@@ -28,3 +28,24 @@ export function useFinanceMutation<TArgs>(fn: (args: TArgs) => Promise<void>) {
     onSuccess: () => client.invalidateQueries(),
   });
 }
+
+export const useCards = () => useQuery({ queryKey: ['cards'], queryFn: api.listCards });
+
+export const useInvoices = (params: {
+  environment?: Environment;
+  cardId?: string;
+  fromMonth?: IsoDate;
+}) => useQuery({ queryKey: ['invoices', params], queryFn: () => api.listInvoices(params) });
+
+export const useInstallments = (invoiceId: string, enabled = true) =>
+  useQuery({
+    queryKey: ['installments', invoiceId],
+    queryFn: () => api.listInstallments(invoiceId),
+    enabled,
+  });
+
+export const useExpenses = (environment: Environment, from: IsoDate, to: IsoDate) =>
+  useQuery({
+    queryKey: ['expenses', environment, from, to],
+    queryFn: () => api.listExpenses({ environment, from, to }),
+  });

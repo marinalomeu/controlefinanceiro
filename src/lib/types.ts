@@ -12,7 +12,9 @@ export type LedgerSource =
   | 'despesa'
   | 'transferencia_saida'
   | 'transferencia_entrada'
-  | 'ajuste';
+  | 'ajuste'
+  | 'pagamento_fatura';
+export type InvoiceStatus = 'aberta' | 'fechada' | 'vencida' | 'paga';
 
 export interface Account {
   id: string;
@@ -98,4 +100,77 @@ export const TAX_STATUS_LABEL: Record<InvoiceTaxStatus, string> = {
   nao_aplica: 'Não se aplica',
   pendente: 'NF pendente',
   emitida: 'NF emitida',
+};
+
+export interface Card {
+  id: string;
+  environment: Environment;
+  name: string;
+  bank: string;
+  color: string;
+  closing_day: number;
+  due_day: number;
+  archived_at: string | null;
+}
+
+export interface CardPurchase {
+  id: string;
+  environment: Environment;
+  card_id: string;
+  category_id: string;
+  description: string;
+  purchase_date: IsoDate;
+  amount: Cents;
+  installments: number;
+  deleted_at: string | null;
+}
+
+export interface InvoiceSummary {
+  invoice_id: string;
+  environment: Environment;
+  card_id: string;
+  reference_month: IsoDate;
+  closing_date: IsoDate;
+  due_date: IsoDate;
+  total_amount: Cents;
+  items: number;
+  payment_id: string | null;
+  paid_amount: Cents | null;
+  payment_date: IsoDate | null;
+  payment_account_id: string | null;
+  status: InvoiceStatus;
+}
+
+export interface CardInstallment {
+  purchase_id: string;
+  invoice_id: string;
+  number: number;
+  installments: number;
+  amount: Cents;
+  description: string;
+  category_id: string;
+  purchase_date: IsoDate;
+  purchase_amount: Cents;
+}
+
+/** Despesa por competência: de conta (pela data) ou compra no cartão (pela data da compra). */
+export interface ExpenseEntry {
+  environment: Environment;
+  entry_date: IsoDate;
+  source: 'despesa' | 'compra_cartao';
+  source_id: string;
+  amount: Cents;
+  description: string;
+  category_id: string;
+  payment_method: PaymentMethod;
+  account_id: string | null;
+  card_id: string | null;
+  installments: number;
+}
+
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
+  aberta: 'Aberta',
+  fechada: 'Fechada',
+  vencida: 'Vencida',
+  paga: 'Paga',
 };

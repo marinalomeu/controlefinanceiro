@@ -1,5 +1,5 @@
 // Dados fictícios para testes de interface.
-import type { AccountWithBalance, Category } from '../lib/types';
+import type { AccountWithBalance, Card, Category } from '../lib/types';
 
 export const accountsFixture: AccountWithBalance[] = [
   {
@@ -61,6 +61,19 @@ export const categoriesFixture: Category[] = [
     parent_id: null,
     name: 'Software',
     color: '#aaaaaa',
+    archived_at: null,
+  },
+];
+
+export const cardsFixture: Card[] = [
+  {
+    id: 'card-pf',
+    environment: 'PF',
+    name: 'Inter Black',
+    bank: 'Inter',
+    color: '#ff7a00',
+    closing_day: 10,
+    due_day: 17,
     archived_at: null,
   },
 ];

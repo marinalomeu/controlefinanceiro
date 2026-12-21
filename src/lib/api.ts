@@ -4,6 +4,11 @@ import { AppError } from './errors';
 import type { Cents } from '../domain/money';
 import type { IsoDate } from '../domain/dates';
 import type {
+  Card,
+  CardInstallment,
+  CardPurchase,
+  ExpenseEntry,
+  InvoiceSummary,
   Account,
   AccountBalance,
   AccountWithBalance,
@@ -223,5 +228,143 @@ export async function deleteAdjustment(id: string): Promise<void> {
       .from('balance_adjustments')
       .update({ deleted_at: new Date().toISOString() })
       .eq('id', id),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Cartões
+// ---------------------------------------------------------------------------
+
+export async function listCards(): Promise<Card[]> {
+  return check<Card[]>(
+    await db()
+      .from('cards')
+      .select('id, environment, name, bank, color, closing_day, due_day, archived_at')
+      .order('name'),
+  );
+}
+
+export interface CardInput {
+  environment: Environment;
+  name: string;
+  bank: string;
+  color: string;
+  closing_day: number;
+  due_day: number;
+}
+
+export async function createCard(input: CardInput): Promise<void> {
+  check(await db().from('cards').insert(input));
+}
+
+export async function updateCard(
+  id: string,
+  patch: Partial<Omit<CardInput, 'environment'>> & { archived_at?: string | null },
+): Promise<void> {
+  check(await db().from('cards').update(patch).eq('id', id));
+}
+
+const INVOICE_COLUMNS =
+  'invoice_id, environment, card_id, reference_month, closing_date, due_date, total_amount, items, payment_id, paid_amount, payment_date, payment_account_id, status';
+
+export async function listInvoices(params: {
+  environment?: Environment;
+  cardId?: string;
+  fromMonth?: IsoDate;
+}): Promise<InvoiceSummary[]> {
+  let query = db().from('invoice_summaries').select(INVOICE_COLUMNS);
+  if (params.environment) query = query.eq('environment', params.environment);
+  if (params.cardId) query = query.eq('card_id', params.cardId);
+  if (params.fromMonth) query = query.gte('reference_month', params.fromMonth);
+  return check<InvoiceSummary[]>(await query.order('reference_month', { ascending: false }));
+}
+
+export async function listInstallments(invoiceId: string): Promise<CardInstallment[]> {
+  return check<CardInstallment[]>(
+    await db()
+      .from('card_installments')
+      .select(
+        'purchase_id, invoice_id, number, installments, amount, description, category_id, purchase_date, purchase_amount',
+      )
+      .eq('invoice_id', invoiceId)
+      .order('purchase_date'),
+  );
+}
+
+export interface PurchaseInput {
+  id: string;
+  card_id: string;
+  category_id: string;
+  description: string;
+  purchase_date: IsoDate;
+  amount: Cents;
+  installments: number;
+}
+
+export async function getPurchase(id: string): Promise<CardPurchase> {
+  return check<CardPurchase>(await db().from('card_purchases').select('*').eq('id', id).single());
+}
+
+export async function createPurchase(input: PurchaseInput): Promise<void> {
+  checkInsert(await db().from('card_purchases').insert(input));
+}
+
+export async function updatePurchase(
+  id: string,
+  patch: Partial<Omit<PurchaseInput, 'id'>>,
+): Promise<void> {
+  check(await db().from('card_purchases').update(patch).eq('id', id));
+}
+
+export async function deletePurchase(id: string): Promise<void> {
+  check(
+    await db().from('card_purchases').update({ deleted_at: new Date().toISOString() }).eq('id', id),
+  );
+}
+
+export interface PaymentInput {
+  id: string;
+  invoice_id: string;
+  account_id: string;
+  amount: Cents;
+  payment_date: IsoDate;
+}
+
+export async function payInvoice(input: PaymentInput): Promise<void> {
+  checkInsert(await db().from('invoice_payments').insert(input));
+}
+
+export async function updatePayment(
+  id: string,
+  patch: { account_id: string; amount: Cents; payment_date: IsoDate },
+): Promise<void> {
+  check(await db().from('invoice_payments').update(patch).eq('id', id));
+}
+
+export async function undoPayment(id: string): Promise<void> {
+  check(
+    await db()
+      .from('invoice_payments')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id),
+  );
+}
+
+/** Despesas por competência (conta + cartão) de um ambiente num período. */
+export async function listExpenses(params: {
+  environment: Environment;
+  from: IsoDate;
+  to: IsoDate;
+}): Promise<ExpenseEntry[]> {
+  return check<ExpenseEntry[]>(
+    await db()
+      .from('expense_entries')
+      .select(
+        'environment, entry_date, source, source_id, amount, description, category_id, payment_method, account_id, card_id, installments',
+      )
+      .eq('environment', params.environment)
+      .gte('entry_date', params.from)
+      .lte('entry_date', params.to)
+      .order('entry_date', { ascending: false }),
   );
 }
